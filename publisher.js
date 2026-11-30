@@ -2,6 +2,7 @@
  * 跨设备发布：本机编辑继续使用原存储格式，显式“保存并发布”才写GitHub。
  * 云端基线另行缓存；存在本机修改时保留旧基线，避免静默覆盖或重复新增。
  * 浏览器只保存短期发布会话，不接收GitHub App私钥或GitHub访问令牌。
+ * 有游玩计划时先确认服务端支持扩展列，避免旧接口静默丢失新字段。
  */
 window.tripPublisher = (() => {
   'use strict';
@@ -97,6 +98,10 @@ window.tripPublisher = (() => {
       if(!session()) {login(true);return;}
       const submittedState=localStorage.getItem(stateKey);
       busy=true;editor.setPublishing(true);configureButtons();status('正在提交到GitHub，请稍候。');
+      if(snapshot.collections.activities.length) {
+        const health=await request('/health');
+        if(health.activitySchema!==2) throw Error('发布接口尚未更新游玩计划字段，本机输入已保留，请稍后再发布。');
+      }
       const result=await request('/publish',{method:'POST',headers:{Authorization:'Bearer '+session()},body:JSON.stringify({expectedSha:base.sha,snapshot})});
       remoteCommitted=true;
       if(localStorage.getItem(stateKey)!==submittedState) throw Error('GitHub已收到本次清单，但其他页签又修改了本机内容；新修改已保留，请先导出备份再读取云端版本。');

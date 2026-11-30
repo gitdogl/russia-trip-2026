@@ -2,6 +2,7 @@
  * 四个页签按表格逐行展示，新增和编辑均在行内完成；仅备份导入保留确认框。
  * 本机保存相对云端基线的改动；显式发布前统一校验草稿，成功后切换基线。
  * 费用按订单记录，人民币和卢布分别重算；空金额保持空白。
+ * 游玩页固定三个城市，按日期和顺序排列；旧字段保留，起止时间计算时长并提示重叠。
  */
 (async () => {
   'use strict';
@@ -14,6 +15,8 @@
   const field = (key, label, type = 'text', required = false, options = []) => ({key, label, type, required, options});
   const status = () => field('status', '状态', 'select', false, ['未确认','待订','已确定','已出票','已预订','已取消']);
   const moneyFields = () => [field('currency','币种','select',false,['CNY','RUB']),field('budget','预算金额','money'),field('actual','实际总额','money'),field('paid','已付金额','money')];
+  const routeCities = ['莫斯科','圣彼得堡','摩尔曼斯克'];
+  const routeColumns = ['date','order','startTime','endTime','kind','name','details','route','estimatedCost','reservation','link','planStatus','note'];
   const schemas = {
     days: {label:'每日行程', fields:[field('date','日期','text',true),field('city','城市 / 路段','text',true),field('plan','行程安排','textarea'),field('note','备注','textarea'),field('stay','住宿计划')]},
     tickets: {label:'机票或火车票', fields:[field('window','计划日期'),field('route','路段','text',true),field('mode','交通方式'),status(),field('number','航班 / 车次'),field('from','出发机场 / 车站'),field('to','到达机场 / 车站'),field('departure','票面出发（当地时间）'),field('arrival','票面到达（当地时间）'),field('price','航段票价说明'),field('note','备注','textarea')]},
@@ -22,7 +25,7 @@
     hotels: {label:'住宿', fields:[field('city','城市 / 停留段','text',true),field('nights','住宿计划'),field('plannedNights','计划晚数'),status(),field('name','酒店名称'),field('roomType','房型'),field('checkIn','实际入住日期'),field('checkOut','实际离店日期'),field('rooms','间数','integer'),...moneyFields(),field('note','备注','textarea')]},
     packingGroups: {label:'物品分类', fields:[field('title','分类名称','text',true),field('description','分类说明','textarea')]},
     packingItems: {label:'携带物品', fields:[field('groupId','所属分类','group',true),field('name','物品名称','text',true),field('quantity','数量（例如：2件）'),field('model','型号 / 规格'),field('tag','提示标签'),field('note','物品说明','textarea')]},
-    activities: {label:'游玩或吃饭路线', fields:[field('name','名称','text',true),field('kind','类型','select',false,['游玩','吃饭','交通','其他']),field('date','日期'),field('time','时间'),field('city','城市'),field('address','地点 / 地址'),field('route','路线 / 前后衔接','textarea'),field('note','备注','textarea'),field('link','参考链接','url')]},
+    activities: {label:'游玩或吃饭路线', fields:[field('date','日期','routeDate'),field('order','顺序','integer'),field('startTime','开始时间','time'),field('endTime','结束时间','time'),field('kind','类型','select',false,['景点','早餐','午餐','晚餐','交通','休息','其他']),field('name','地点 / 项目名称','text',true),field('details','具体安排','textarea'),field('route','上一站 → 这里','textarea'),field('estimatedCost','预计费用','textarea'),field('reservation','预约 / 开放限制','textarea'),field('link','地图 / 参考链接','url'),field('planStatus','计划状态','select',false,['待补充','待确认','已确定','备选']),field('note','备注','textarea'),field('city','城市','select',false,routeCities),field('address','详细地址'),field('time','旧版时间'),field('updatedBy','最近修改人'),field('updatedAt','最近修改时间')]},
     specialItems: {label:'特殊事项', fields:[field('name','事项名称','text',true),field('phase','办理阶段','select',false,['出发前','抵达后','旅行中','返程前']),field('status','办理状态','select',false,['待办','进行中','已完成','不适用']),field('deadline','计划时间 / 截止日期'),field('note','办理步骤 / 备注','textarea'),field('link','参考链接','url')]}
   };
   const keys = Object.keys(schemas);
@@ -44,6 +47,17 @@
       if (text.length > 20000) throw Error(f.label + '内容过长。');
       row[f.key] = text;
     });
+    if (key === 'activities') {
+      const aliases={'moscow':'莫斯科','москва':'莫斯科','saint petersburg':'圣彼得堡','st. petersburg':'圣彼得堡','санкт-петербург':'圣彼得堡','murmansk':'摩尔曼斯克','мурманск':'摩尔曼斯克'};
+      row.city=aliases[row.city.trim().toLowerCase()] || row.city.trim();
+      row.date=routeDate(row.date);
+      const range=row.time.match(/^(\d{1,2}:\d{2})\s*[-—–~～至]\s*(\d{1,2}:\d{2})$/);
+      if (value.startTime==null && value.endTime==null && range && routeMinutes(range[2].padStart(5,'0'))>routeMinutes(range[1].padStart(5,'0'))) {
+        if (!row.startTime) row.startTime=range[1].padStart(5,'0');
+        if (!row.endTime) row.endTime=range[2].padStart(5,'0');
+      }
+      if (row.kind==='游玩') row.kind='景点';
+    }
     if (key === 'packingItems') {
       row.basis = ['verified','suggestion','video','user'].includes(value.basis) ? value.basis : 'user';
       row.sources = Array.isArray(value.sources) ? value.sources.filter(id => trip.packing.sources.some(source => source.id === id)) : [];
@@ -78,12 +92,28 @@
           if (text && f.type === 'url' && !/^https?:\/\//i.test(text)) throw Error('参考链接请使用 http 或 https 地址。');
         });
         if (['transportCosts','groundCosts','hotels'].includes(key) && ['budget','actual','paid'].some(f => row[f] !== '') && !['CNY','RUB'].includes(row.currency)) throw Error('填写费用时请选择币种。');
+        if (key==='activities') {
+          if (['startTime','endTime'].some(key=>row[key]&&routeMinutes(row[key])===null)) throw Error('开始和结束时间请填写24小时制时分。');
+          if (row.startTime && row.endTime && routeMinutes(row.endTime)<=routeMinutes(row.startTime)) throw Error('结束时间须晚于开始时间；跨日安排请分到对应日期。');
+        }
       });
     });
     const groups = new Set(collections.packingGroups.map(group => group.id));
     if (collections.packingItems.some(item => !groups.has(item.groupId))) throw Error('物品所属分类不存在。');
   }
   function collections(value = state) { return Object.fromEntries(keys.map(key => [key, rows(key,value)])); }
+  // 兼容旧备份中的“1月3日”，不擅自改写无法识别的日期或时间说明。
+  function routeDate(value) {
+    const match=String(value || '').match(/^(?:2027年)?(\d{1,2})月(\d{1,2})日/);
+    return match ? '2027-'+match[1].padStart(2,'0')+'-'+match[2].padStart(2,'0') : String(value || '');
+  }
+  function routeMinutes(value) {
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? Number(value.slice(0,2))*60+Number(value.slice(3)) : null;
+  }
+  function routeDuration(row) {
+    const start=routeMinutes(row.startTime),end=routeMinutes(row.endTime);
+    return start!==null && end!==null && end>start ? '停留 '+(end-start)+' 分钟' : '';
+  }
   function readState(raw) {
     const value = JSON.parse(raw);
     if (!value || value.version !== 1 || !value.changes || !value.additions || !value.deletions || !value.checked) throw Error('本机数据格式不正确。');
@@ -146,12 +176,17 @@
   function control(f,value,token) {
     const common=' data-field="'+f.key+'" aria-label="'+esc(f.label)+'" placeholder="'+esc(f.label)+'"'+(f.required?' required':'');
     if (f.type==='textarea') return '<textarea'+common+' rows="2">'+esc(value)+'</textarea>';
+    if (f.type==='routeDate') {
+      const options=rows('days').map(day=>[routeDate(day.date),day.date+' · '+day.city]);
+      if(value&&!options.some(([id])=>id===value)) options.push([value,value]);
+      return '<select'+common+'><option value="">请选择日期</option>'+options.map(([id,label])=>'<option value="'+esc(id)+'"'+(id===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';
+    }
     if (['select','group'].includes(f.type)) {
       const options=f.type==='group'?rows('packingGroups').map(group=>[group.id,group.title]):f.options.map(option=>[option,option]);
       if (value && !options.some(([id])=>id===value)) options.push([value,value]);
       return '<select'+common+'><option value="">请选择</option>'+options.map(([id,label])=>'<option value="'+esc(id)+'"'+(id===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';
     }
-    return '<input'+common+' type="'+(['money','integer'].includes(f.type)?'number':f.type==='url'?'url':'text')+'" value="'+esc(value)+'"'+(['money','integer'].includes(f.type)?' min="0" step="'+(f.type==='money'?'0.01':'1')+'"':'')+'>';
+    return '<input'+common+' type="'+(['money','integer'].includes(f.type)?'number':f.type==='url'?'url':f.type==='time'?'time':'text')+'" value="'+esc(value)+'"'+(['money','integer'].includes(f.type)?' min="0" step="'+(f.type==='money'?'0.01':'1')+'"':'')+'>';
   }
   function draftActions(draft) {
     return '<div class="row-actions"><button type="button" class="small-btn inline-save" data-inline-save="'+draft.token+'">保存</button><button type="button" class="small-btn" data-inline-cancel="'+draft.token+'">取消</button></div><p class="inline-error" role="alert">'+esc(draft.error || '')+'</p>';
@@ -236,7 +271,75 @@
   function renderCustom(key,target) {
     $(target).innerHTML=tableHTML(key);
   }
-  function render() { renderTravel(); renderPacking(); renderCustom('activities','activity-items'); renderCustom('specialItems','special-items'); }
+  function sortedActivities(list) {
+    return [...list].sort((a,b)=>(a.date || '9999').localeCompare(b.date || '9999') || (Number(a.order)||Infinity)-(Number(b.order)||Infinity) || a.startTime.localeCompare(b.startTime));
+  }
+  function routeField(key) { return schemas.activities.fields.find(f=>f.key===key); }
+  function activityRow(row,draft,list,index) {
+    const value=draft ? draft.values : row;
+    const input=key=>control(routeField(key),value[key] || '',draft.token);
+    const content=routeColumns.map(key=>{
+      let text=draft ? input(key) : key==='link' ? safeLink(value[key]) : key==='order' ? esc(value.order || list.filter(item=>item.date===row.date).findIndex(item=>item.id===row.id)+1) : esc(value[key]);
+      if (key==='date'&&!draft) text+='<strong class="route-mobile-name">'+esc(value.name)+'</strong>';
+      if (key==='name') {
+        text+=draft ? '<label class="inline-sub-label">详细地址'+input('address')+'</label>' : value.address ? '<p class="source-note">'+esc(value.address)+'</p>' : '';
+        if (draft && !routeCities.includes(value.city)) text+='<label class="inline-sub-label">归入城市'+input('city')+'</label>';
+      }
+      if (key==='endTime') text+='<small class="route-duration"'+(draft?' data-duration':'')+'>'+esc(routeDuration(value))+'</small>';
+      if (key==='startTime' && value.time && value.time!==[value.startTime,value.endTime].filter(Boolean).join('—')) text+='<small class="source-note">旧版时间：'+esc(value.time)+'</small>';
+      if (key==='note' && value.updatedBy) {
+        const modified=new Date(value.updatedAt);
+        text+='<small class="route-editor">最近发布：'+esc(value.updatedBy)+(Number.isNaN(modified.getTime())?'':' · '+esc(modified.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}))+'（北京时间）')+'</small>';
+      }
+      return '<td class="route-col-'+key+'">'+text+'</td>';
+    }).join('');
+    const sameDay=list.filter(item=>item.date===row?.date);
+    const position=sameDay.findIndex(item=>item.id===row?.id);
+    const orderButtons=draft?'':'<div class="route-order-actions"><button type="button" class="small-btn" data-activity-move="-1" data-id="'+esc(row.id)+'"'+(position<=0?' disabled':'')+'>上移</button><button type="button" class="small-btn" data-activity-move="1" data-id="'+esc(row.id)+'"'+(position===sameDay.length-1?' disabled':'')+'>下移</button></div>';
+    return '<tr'+(draft?' class="inline-row" data-inline-token="'+draft.token+'"':'')+'>'+content+'<td class="operation-cell">'+(draft?draftActions(draft):actions('activities',row)+orderButtons)+'</td></tr>';
+  }
+  function activityTable(list,city) {
+    const sorted=sortedActivities(list);
+    const saved=sorted.map((row,index)=>activityRow(row,draftFor('activities',row.id),sorted,index)).join('');
+    const added=[...drafts.values()].filter(draft=>draft.key==='activities'&&!draft.id&&draft.displayGroup===city).map(draft=>activityRow(null,draft,sorted,0)).join('');
+    return '<div class="table-scroll" tabindex="0" role="region" aria-label="'+esc(city || '待归类')+'游玩路线表，可左右滑动"><table class="editable-table route-table"><thead><tr>'+routeColumns.map(key=>'<th scope="col">'+routeField(key).label+'</th>').join('')+'<th class="operation-cell" scope="col">操作</th></tr></thead><tbody>'+(saved+added || emptyRow(routeColumns.length+1))+'</tbody></table></div>';
+  }
+  // 时间重叠仅提示，不阻止保存；标为备选的条目不参与时间冲突比较。
+  function activityConflicts(list) {
+    const active=list.filter(row=>row.planStatus!=='备选'&&row.date&&routeDuration(row));
+    const warnings=[];
+    active.forEach((a,index)=>active.slice(index+1).forEach(b=>{
+      if (a.date===b.date&&routeMinutes(a.startTime)<routeMinutes(b.endTime)&&routeMinutes(b.startTime)<routeMinutes(a.endTime)) warnings.push(a.date+'：“'+a.name+'”与“'+b.name+'”时间重叠');
+    }));
+    return warnings.length ? '<p class="route-warning" role="status">'+warnings.slice(0,3).map(esc).join('<br>')+(warnings.length>3?'<br>另有'+(warnings.length-3)+'处重叠':'')+'</p>' : '';
+  }
+  function routeAnchors(city) {
+    const tickets=rows('tickets').filter(row=>row.status==='已出票'&&row.route.includes(city));
+    const hotels=rows('hotels').filter(row=>row.status==='已预订'&&row.city.includes(city));
+    return '<details class="route-anchors"><summary>查看已出票交通与已订住宿</summary><ul>'+tickets.map(row=>'<li>'+esc(row.number+' · '+row.route+'：'+row.departure+' → '+row.arrival+'；'+row.from+' → '+row.to)+'</li>').join('')+hotels.map(row=>'<li>'+esc(row.name+'：'+row.checkIn+' → '+row.checkOut)+'</li>').join('')+'</ul>'+(!tickets.length&&!hotels.length?'<p class="source-note">该城市尚无已出票交通或已预订住宿，详见第一个页签。</p>':'')+'</details>';
+  }
+  function renderActivities() {
+    const items=rows('activities');
+    const unknown=items.filter(row=>!routeCities.includes(row.city));
+    const legacy=unknown.length?'<div class="card route-legacy"><h3>有'+unknown.length+'条旧数据需要选择城市</h3><p class="source-note">原内容已保留。点击编辑，在地点名称下方选择三个城市之一。</p>'+activityTable(unknown,'')+'</div>':'';
+    $('activity-items').innerHTML=legacy+routeCities.map((city,index)=>{
+      const list=items.filter(row=>row.city===city);
+      return '<article class="card route-city" id="route-city-'+index+'"><div class="section-heading"><h3>'+city+' <span class="route-count">'+list.length+'项</span></h3><button type="button" class="small-btn" data-create="activities" data-group="'+city+'">新增'+city+'安排</button></div>'+routeAnchors(city)+activityConflicts(list)+activityTable(list,city)+'</article>';
+    }).join('');
+  }
+  function moveActivity(id,direction) {
+    if (publishing) return;
+    if ([...drafts.values()].some(draft=>draft.key==='activities')) throw Error('请先保存或取消正在编辑的游玩行，再调整顺序。');
+    const current=rows('activities').find(row=>row.id===id);
+    const list=sortedActivities(rows('activities').filter(row=>row.city===current.city&&row.date===current.date));
+    const index=list.findIndex(row=>row.id===id),target=index+direction;
+    if (target<0||target>=list.length) return;
+    [list[index],list[target]]=[list[target],list[index]];
+    const next=clone(state);
+    list.forEach((row,index)=>setRecord(next,'activities',{...row,order:String(index+1)}));
+    commit(next,'已调整'+current.date+'的游玩顺序。');
+  }
+  function render() { renderTravel(); renderPacking(); renderActivities(); renderCustom('specialItems','special-items'); }
 
   // 新增和编辑直接落在表格行中；未保存行彼此独立，其他操作重绘时保留已输入的值。
   function focusDraft(token) {
@@ -256,8 +359,9 @@
     if (existing) { focusDraft(existing.token); return; }
     const token='draft-'+crypto.randomUUID();
     const values={...old,...Object.fromEntries(schemas[key].fields.map(f=>[f.key,old[f.key] || '']))};
-    const displayGroup=key==='packingItems'?(old.groupId || groupId || rows('packingGroups')[0].id):'';
+    const displayGroup=key==='packingItems'?(old.groupId || groupId || rows('packingGroups')[0].id):key==='activities'?(old.city || groupId):'';
     if (key==='packingItems'&&!id) values.groupId=displayGroup;
+    if (key==='activities'&&!id) { values.city=routeCities.includes(groupId)?groupId:routeCities[0]; values.planStatus='待补充'; }
     drafts.set(token,{token,key,id,values,displayGroup,error:''});
     render();
     focusDraft(token);
@@ -273,6 +377,12 @@
     const old=id?rows(key).find(row=>row.id===id):{};
     const row=normalize(key,{...old,...draft.values,id:id || 'user-'+crypto.randomUUID()});
     if (key==='packingItems'&&(!id || row.name!==old.name || row.note!==old.note)) { row.basis='user'; row.sources=[]; }
+    if (key==='activities') {
+      if (!routeCities.includes(row.city)) throw Error('请选择莫斯科、圣彼得堡或摩尔曼斯克。');
+      if (!row.date) throw Error('请选择这项安排的日期。');
+      if (!row.order) row.order=String(Math.max(0,...rows(key).filter(item=>item.id!==id&&item.city===row.city&&item.date===row.date).map(item=>Number(item.order)||0))+1);
+      if (row.startTime||row.endTime||row.startTime!==old.startTime||row.endTime!==old.endTime) row.time=[row.startTime,row.endTime].filter(Boolean).join('—');
+    }
     return row;
   }
   // 所有草稿先整体校验再一次保存；任一行无效时保留全部输入。
@@ -282,7 +392,11 @@
       const next=clone(state);
       const savedDrafts=new Map(drafts);
       try {
-        drafts.forEach(draft=>setRecord(next,draft.key,draftRecord(draft)));
+        drafts.forEach(draft=>{
+          const row=draftRecord(draft);
+          if (draft.key==='activities'&&!draft.values.order) row.order=String(Math.max(0,...rows('activities',next).filter(item=>item.id!==row.id&&item.city===row.city&&item.date===row.date).map(item=>Number(item.order)||0))+1);
+          setRecord(next,draft.key,row);
+        });
         validateCollections(collections(next));
         drafts.clear();
         commit(next,'已保存表格中正在编辑的行。');
@@ -299,6 +413,8 @@
   function setPublishing(value) {
     publishing=value;
     document.querySelectorAll('[data-create],[data-edit],[data-delete],[data-inline-save],[data-inline-cancel],[data-field],input[data-packing-item],#import-backup,#undo-change,#undo-notice').forEach(input=>{input.disabled=value;});
+    if (!value) renderActivities();
+    else document.querySelectorAll('[data-activity-move]').forEach(input=>{input.disabled=true;});
   }
   function saveInline(token) {
     const draft=drafts.get(token);
@@ -367,6 +483,8 @@
     draft.values[input.dataset.field]=input.value;
     draft.error='';
     const error=element.querySelector('.inline-error');if (error) error.textContent='';
+    const duration=element.querySelector('[data-duration]');
+    if (duration) duration.textContent=routeDuration(draft.values);
   }
   document.addEventListener('input',captureDraft);
   document.addEventListener('change',captureDraft);
@@ -384,6 +502,7 @@
       if (button.dataset.create) openEditor(button.dataset.create,'',button.dataset.group || '');
       if (button.dataset.edit) openEditor(button.dataset.edit,button.dataset.id);
       if (button.dataset.delete) deleteRecord(button.dataset.delete,button.dataset.id);
+      if (button.dataset.activityMove) moveActivity(button.dataset.id,Number(button.dataset.activityMove));
       if (button.dataset.packingScroll) $('packing-'+button.dataset.packingScroll).scrollIntoView({behavior:'smooth',block:'start'});
     } catch (error) { announce(error.message); }
   });
@@ -461,6 +580,19 @@
         text+='## '+group.title+'\n\n'+group.description+'\n\n';
         rows('packingItems').filter(item=>item.groupId===group.id).forEach(item=>{ text+='- ['+(state.checked[item.id]===true?'x':' ')+'] '+item.name+(item.quantity?'；数量：'+item.quantity:'')+(item.model?'；型号：'+item.model:'')+'：'+item.note+'\n'; });
         text+='\n';
+      });
+    } else if (name==='activities') {
+      text='# 游玩与吃饭路线\n\n时间均为当地时间，交通填写上一站至本站。预计费用需注明币种和人均或总额，不计入机火酒汇总。\n\n';
+      const groups=[...routeCities,...(rows('activities').some(row=>!routeCities.includes(row.city))?['待归类旧条目']:[])];
+      groups.forEach(city=>{
+        const list=sortedActivities(rows('activities').filter(row=>city==='待归类旧条目'?!routeCities.includes(row.city):row.city===city));
+        text+='## '+city+'\n\n';
+        text+=markdownTable(routeColumns.map(key=>routeField(key).label),list.map(row=>routeColumns.map(key=>{
+          if (key==='name') return row.name+(row.address?'；地址：'+row.address:'');
+          if (key==='startTime'&&!row.startTime&&row.time) return row.time;
+          if (key==='endTime') return row.endTime+(routeDuration(row)?'；'+routeDuration(row):'');
+          return row[key];
+        })));
       });
     } else if (schemas[name]) {
       text='# '+schemas[name].label+'清单\n\n'+markdownTable(schemas[name].fields.map(f=>f.label),rows(name).map(row=>schemas[name].fields.map(f=>row[f.key])));

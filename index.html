@@ -31,6 +31,18 @@
     .cloud-tools .editor-actions{flex-wrap:wrap}.cloud-tools .source-note{margin-bottom:0}
     #publish-cloud{color:var(--accent);border-color:var(--accent)}
     button:disabled{opacity:.5;cursor:wait}@media print{.cloud-tools{display:none}}
+      /* 游玩页固定三个城市纵向排列；宽表独立横向滚动，行内填写与右侧操作兼容手机。 */
+    .route-city-list{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+    .route-city{min-width:0;scroll-margin-top:120px}.route-mobile-name{display:none}.route-city h3{margin:0;font-size:23px}.route-count{font-size:13px;color:var(--muted);font-weight:400}
+    .route-table{min-width:2350px}.route-table .route-col-date{min-width:145px}.route-table .route-col-order{min-width:68px;width:68px}
+    .route-table .route-col-startTime,.route-table .route-col-endTime{min-width:110px}
+    .route-table .route-col-name{min-width:185px}.route-table .route-col-details,.route-table .route-col-route,.route-table .route-col-reservation,.route-table .route-col-note{min-width:210px}
+    .route-duration,.route-editor{display:block;margin-top:6px;color:var(--muted);font-size:12px;white-space:normal}
+    .route-order-actions{display:flex;gap:6px;margin-top:8px}
+    .route-anchors{margin:10px 0 16px;color:var(--muted);font-size:13px}.route-anchors summary{cursor:pointer;color:var(--accent2)}
+    .route-anchors li{margin:8px 0}.route-warning{padding:10px 12px;background:rgba(246,179,92,.08);border:1px solid var(--accent);border-radius:8px;color:var(--accent)}
+    .route-legacy{border-color:var(--accent)}@media(max-width:767px){.route-mobile-name{display:block;margin-top:8px;font-size:13px}.route-city{padding:12px}.route-city .section-heading{flex-wrap:wrap}}
+    @media print{.route-table{min-width:0}.route-order-actions{display:none}.route-anchors{display:none}}
   </style>
 </head>
 <body>
@@ -58,10 +70,10 @@
       <section class="section"><div class="wrap"><div class="packing-status card"><div><strong id="packing-progress-text"></strong><p id="packing-save-note" class="source-note">勾选先保存在本机，点击“保存并发布”后可在其他设备读取。按需和抵达后取得的物品也列在清单内。</p></div><progress id="packing-progress" value="0" max="52" aria-label="携带物品核对进度"></progress></div><nav id="packing-categories" class="packing-categories" aria-label="物品分类"></nav><div id="packing-groups" class="grid packing-grid"></div></div></section>
       <section class="section"><div class="wrap"><details class="packing-review card"><summary>最初整理的参考资料与视频核对范围</summary><p id="packing-read-scope" class="source-note"></p><p class="source-note">规则核查日期：2026年10月26日。入境资格、办卡条件和航空携带规定在2027年出发前还需复核；本页只整理携带物品。</p><div class="table-scroll" role="region" aria-label="六个视频的核对范围，可左右滑动" tabindex="0"><table class="packing-video-table"><thead><tr><th scope="col">视频</th><th scope="col">可核对范围</th><th scope="col">本次采用方式</th></tr></thead><tbody id="packing-videos"></tbody></table></div><ul id="packing-sources" class="packing-sources"></ul></details></div></section>
     </section>
-    <section class="tab-panel" role="tabpanel" id="panel-routes" aria-labelledby="tab-routes" tabindex="0" hidden><div class="wrap panel-head"><h2>游玩与吃饭路线</h2><button type="button" class="small-btn" data-create="activities">新建游玩或吃饭路线</button> <a class="small-btn" href="#" data-download-list="activities">下载路线清单</a></div><section class="section"><div class="wrap"><div class="table-scroll" id="activity-items" tabindex="0" role="region" aria-label="游玩与吃饭路线表，可左右滑动"></div></div></section></section>
+    <section class="tab-panel" role="tabpanel" id="panel-routes" aria-labelledby="tab-routes" tabindex="0" hidden><div class="wrap panel-head"><h2>游玩与吃饭路线</h2><p>按莫斯科、圣彼得堡、摩尔曼斯克三类填写，一项活动占一行。选择日期后安排当天顺序，时间均按当地时间填写。</p><p class="source-note">交通统一写“上一站 → 这里”，注明线路、上下车站和预计耗时。预计费用注明币种、人均或总额，不计入机火酒费用汇总；跨日活动请分到对应日期。</p><a class="small-btn" href="#" data-download-list="activities">下载路线清单</a></div><section class="section"><div class="wrap route-city-list" id="activity-items"></div></section></section>
     <section class="tab-panel" role="tabpanel" id="panel-special" aria-labelledby="tab-special" tabindex="0" hidden><div class="wrap panel-head"><h2>特殊事项清单</h2><button type="button" class="small-btn" data-create="specialItems">新建特殊事项</button> <a class="small-btn" href="#" data-download-list="specialItems">下载特殊事项清单</a></div><section class="section"><div class="wrap"><div class="table-scroll" id="special-items" tabindex="0" role="region" aria-label="特殊事项表，可左右滑动"></div></div></section></section>
   </main>
-  <footer class="footer"><div class="wrap">更新于2026年10月26日。行程与出票信息按你提供的计划和截图整理，未查询实时价格或余票。</div></footer>
+  <footer class="footer"><div class="wrap">行程与出票信息按你提供的计划、截图和票据整理，以云端已发布清单为准，未查询实时价格或余票。</div></footer>
   <script id="trip-data" type="application/json">
 {
   "title": "2027年1月俄罗斯旅行清单",
@@ -1259,7 +1271,7 @@
 
 
   <dialog id="item-editor" class="item-editor" aria-labelledby="editor-title"><form id="editor-form"><h2 id="editor-title"></h2><div id="editor-fields" class="editor-fields"></div><p id="editor-error" class="editor-error" role="alert"></p><div class="dialog-actions"><button type="button" class="small-btn" id="editor-cancel">取消</button><button type="submit" class="btn" id="editor-submit">保存</button></div></form></dialog>
-  <script src="publisher.js?v=cloud-20261026"></script>
-  <script src="app.js?v=cloud-20261026"></script>
+  <script src="publisher.js?v=routes-20261130"></script>
+  <script src="app.js?v=routes-20261130"></script>
 </body>
 </html>

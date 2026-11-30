@@ -3,6 +3,7 @@
  * GitHub App私钥与会话签名密钥由Workers Secrets提供，不返回给浏览器。
  * 登录与每次发布均按GitHub用户ID核对当前白名单；移除用户后旧会话也失去权限。
  * 写入前比较文件SHA；版本冲突时拒绝覆盖，重复内容不重复提交。
+ * 游玩计划保留旧版字段，兼容旧页面提交；新增规划字段不被旧客户端清空，修改人由服务端记录。
  */
 const FILE = 'published-checklists.json';
 const encoder = new TextEncoder();
@@ -15,10 +16,12 @@ const fields = {
   hotels: ['city','nights','plannedNights','status','name','roomType','checkIn','checkOut','rooms','currency','budget','actual','paid','note'],
   packingGroups: ['title','description'],
   packingItems: ['groupId','name','quantity','model','tag','note'],
-  activities: ['name','kind','date','time','city','address','route','note','link'],
+  activities: ['name','kind','date','time','city','address','route','note','link','order','startTime','endTime','details','estimatedCost','reservation','planStatus','updatedBy','updatedAt'],
   specialItems: ['name','phase','status','deadline','note','link']
 };
 const required = {days:['date','city'],tickets:['route'],transportCosts:['item'],groundCosts:['item'],hotels:['city'],packingGroups:['title'],packingItems:['groupId','name'],activities:['name'],specialItems:['name']};
+const activityCities=['莫斯科','圣彼得堡','摩尔曼斯克'];
+const activityExtensions=['order','startTime','endTime','details','estimatedCost','reservation','planStatus','updatedBy','updatedAt'];
 let tokenCache = null;
 
 function fail(status,message) { throw Object.assign(new Error(message),{status}); }
@@ -107,6 +110,20 @@ export function validateSnapshot(value) {
       }
       if(required[key].some(name=>!row[name].trim())) fail(400,'清单缺少必填字段。');
       if(row.link&&!/^https?:\/\//i.test(row.link)) fail(400,'参考链接必须使用http或https。');
+      if(key==='activities') {
+        const aliases={'moscow':'莫斯科','москва':'莫斯科','saint petersburg':'圣彼得堡','st. petersburg':'圣彼得堡','санкт-петербург':'圣彼得堡','murmansk':'摩尔曼斯克','мурманск':'摩尔曼斯克'};
+        row.city=aliases[row.city.trim().toLowerCase()] || row.city.trim();
+        const date=row.date.match(/^(?:2027年)?(\d{1,2})月(\d{1,2})日/);
+        if(date) row.date='2027-'+date[1].padStart(2,'0')+'-'+date[2].padStart(2,'0');
+        const range=row.time.match(/^(\d{1,2}:\d{2})\s*[-—–~～至]\s*(\d{1,2}:\d{2})$/);
+        if(raw.startTime==null&&raw.endTime==null&&range&&range[2].padStart(5,'0')>range[1].padStart(5,'0')) {
+          row.startTime=range[1].padStart(5,'0');row.endTime=range[2].padStart(5,'0');
+        }
+        if(row.kind==='游玩') row.kind='景点';
+        if(row.order&&!/^[1-9]\d*$/.test(row.order)) fail(400,'游玩顺序须为正整数。');
+        if(['startTime','endTime'].some(name=>row[name]&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(row[name]))) fail(400,'游玩起止时间须为24小时制时分。');
+        if(row.startTime&&row.endTime&&row.endTime<=row.startTime) fail(400,'结束时间须晚于开始时间；跨日安排请分到对应日期。');
+      }
       if(['transportCosts','groundCosts','hotels'].includes(key)) {
         for(const name of ['budget','actual','paid']) if(row[name]&&(!/^\d+(\.\d{1,2})?$/.test(row[name])||!Number.isFinite(Number(row[name])))) fail(400,'费用金额格式不正确。');
         if(['budget','actual','paid'].some(name=>row[name]!=='')&&!['CNY','RUB'].includes(row.currency)) fail(400,'填写金额时须选择币种。');
@@ -129,6 +146,28 @@ function canonical(value) {
   if(Array.isArray(value)) return '['+value.map(canonical).join(',')+']';
   if(value&&typeof value==='object') return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical(value[key])).join(',')+'}';
   return JSON.stringify(value);
+}
+// 旧页面不认识新增字段时，只补回缺失字段；新页面明确清空的字段仍可清空。
+function preserveActivityFields(value,remote) {
+  if(!Array.isArray(value?.collections?.activities)) return value;
+  const previous=new Map((remote?.collections?.activities || []).map(row=>[row.id,row]));
+  return {...value,collections:{...value.collections,activities:value.collections.activities.map(row=>{
+    if(!row||typeof row!=='object') return row;
+    const old=previous.get(row.id),next={...row};
+    if(old) activityExtensions.forEach(key=>{if(!Object.hasOwn(row,key)&&Object.hasOwn(old,key)) next[key]=old[key];});
+    return next;
+  })}};
+}
+// 不采信浏览器提交的修改人；只有业务字段变化才更新，重复发布不制造新提交。
+function stampActivities(snapshot,previous,session) {
+  const oldRows=new Map((previous?.collections.activities || []).map(row=>[row.id,row]));
+  const business=row=>Object.fromEntries(Object.entries(row).filter(([key])=>!['updatedBy','updatedAt'].includes(key)));
+  snapshot.collections.activities.forEach(row=>{
+    const old=oldRows.get(row.id),changed=!old||canonical(business(row))!==canonical(business(old));
+    if(changed&&(!activityCities.includes(row.city)||!row.date)) fail(400,'新建或修改游玩计划时，请选择三个城市之一并填写日期。');
+    row.updatedBy=changed?session.login:old.updatedBy;
+    row.updatedAt=changed?new Date().toISOString():old.updatedAt;
+  });
 }
 async function readBody(request) {
   if(!request.body) fail(400,'请求内容为空。');
@@ -164,7 +203,7 @@ async function authCallback(request,env) {
 export async function handle(request,env) {
   const origin=request.headers.get('Origin')||'';const url=new URL(request.url);
   try {
-    if(url.pathname==='/health') return json({ok:true,configured:!!configured(env)},200,env,origin);
+    if(url.pathname==='/health') return json({ok:true,configured:!!configured(env),activitySchema:2},200,env,origin);
     if(!configured(env)) fail(503,'发布服务正在配置，请稍后再试。');
     if(url.pathname==='/auth/start'&&request.method==='GET') return await authStart(request,env);
     if(url.pathname==='/auth/callback'&&request.method==='GET') return await authCallback(request,env);
@@ -176,9 +215,12 @@ export async function handle(request,env) {
     if(!authorization.startsWith('Bearer ')) fail(401,'请先登录GitHub。');
     const session=await verify(authorization.slice(7),env,'session');
     requirePublisher(session.uid,env);
-    const body=await readBody(request);const snapshot=validateSnapshot(body.snapshot);
+    const body=await readBody(request);
     const remote=await readRemote(env);
-    if(remote.snapshot&&canonical(validateSnapshot(remote.snapshot))===canonical(snapshot)) return json({ok:true,sha:remote.sha,publishedAt:remote.snapshot.publishedAt,alreadyPublished:true},200,env,origin);
+    const previous=remote.snapshot?validateSnapshot(remote.snapshot):null;
+    const snapshot=validateSnapshot(preserveActivityFields(body.snapshot,remote.snapshot));
+    stampActivities(snapshot,previous,session);
+    if(previous&&canonical(previous)===canonical(snapshot)) return json({ok:true,sha:remote.sha,publishedAt:remote.snapshot.publishedAt,alreadyPublished:true},200,env,origin);
     if(body.expectedSha!==remote.sha) fail(409,'另一台设备已更新云端清单。请先备份本机内容，再读取云端版本。');
     const content={...snapshot,publishedAt:new Date().toISOString(),publishedBy:session.login};
     const result=await github(repoPath(env),env,await installationToken(env),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'更新旅行清单',content:base64(encoder.encode(JSON.stringify(content,null,2)+'\n')),branch:env.GITHUB_BRANCH,...(remote.sha?{sha:remote.sha}:{})})});

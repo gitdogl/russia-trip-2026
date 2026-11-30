@@ -44,3 +44,11 @@ register-app.mjs 是本机一次性登记助手。它只监听127.0.0.1，接收
 运行 node --test publisher/tests/worker.test.mjs，检查权限、OAuth校验、数据校验、冲突与重复提交。测试使用临时密钥及模拟GitHub响应，不读取真实凭据。
 
 网页使用隔离浏览器验证本机旧数据迁移、同时编辑多行、发布后去重、刷新、手机读取、冲突后保留和登录片段清理。真实用户OAuth授权仍需在博客点击登录完成。
+
+## 游玩计划扩展列
+
+GET /health 返回 activitySchema: 2，表示接口支持游玩计划新增列。网页包含游玩条目时先检查该能力，再提交，防止旧接口丢弃新增字段。
+
+activities 保留原有字段，并扩展 order、startTime、endTime、details、estimatedCost、reservation、planStatus、updatedBy、updatedAt。城市固定为莫斯科、圣彼得堡、摩尔曼斯克；修改或新建条目需有城市和日期。同日结束时间须晚于开始时间，跨日活动分行填写。
+
+旧数据中的时间说明与地址保持兼容；旧客户端未提交的扩展列会从当前同ID记录补回。新客户端明确提交空字符串时可以清空字段。updatedBy 与 updatedAt 由服务端按业务字段的实际变化生成，忽略客户端伪造值；内容未变时保留原修改人和时间，重复发布不会额外生成提交。

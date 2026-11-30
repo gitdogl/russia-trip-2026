@@ -1,6 +1,7 @@
 /*
  * 发布接口验证：所有者与白名单授权、移除后的旧会话、OAuth、清单及冲突保护。
  * 使用临时密钥和模拟GitHub响应，不读取或输出真实凭据。
+ * 游玩计划另验证旧字段迁移、旧客户端保留扩展列与服务端修改人记录。
  */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -103,4 +104,53 @@ test('空名单与缺少配置仅保留所有者，非法或近似ID不放行',a
   const response=await handle(req('/publish',{headers:{Origin:'https://example.github.io',Authorization:'Bearer '+sign(id)}}),config);
   assert.equal(response.status,403);
  }
+});
+
+test('游玩字段兼容旧数据，明确清空时间不会被旧字段重新填回',()=>{
+ const value=empty();
+ value.collections.activities=[{id:'activity-legacy',name:'旧景点',city:'Moscow',date:'1月2日',time:'9:00—10:00',address:'原地址',route:'原路线',note:'原备注'}];
+ const migrated=validateSnapshot(value).collections.activities[0];
+ assert.equal(migrated.city,'莫斯科');assert.equal(migrated.date,'2027-01-02');
+ assert.equal(migrated.startTime,'09:00');assert.equal(migrated.endTime,'10:00');assert.equal(migrated.address,'原地址');
+ value.collections.activities[0].startTime='';value.collections.activities[0].endTime='';
+ assert.equal(validateSnapshot(value).collections.activities[0].startTime,'');
+ for(const patch of [{startTime:'25:00'},{startTime:'11:00',endTime:'10:00'},{order:'0'}]){
+  value.collections.activities[0]={...migrated,...patch};
+  assert.throws(()=>validateSnapshot(value));
+ }
+});
+test('游玩扩展字段往返保存、旧客户端保留新列、服务端记录修改人并防止伪造',async()=>{
+ const original=globalThis.fetch;let writes=0;
+ let remote={sha:'v0',snapshot:empty()};
+ globalThis.fetch=async(url,options={})=>{
+  const path=new URL(url).pathname;
+  if(path.endsWith('/installation'))return new Response(JSON.stringify({id:1}));
+  if(path.endsWith('/access_tokens'))return new Response(JSON.stringify({token:'installation',expires_at:new Date(Date.now()+3600000).toISOString()}));
+  assert.equal(path,'/repos/owner/trip/contents/published-checklists.json');
+  if(options.method==='PUT'){
+   writes++;const body=JSON.parse(options.body);assert.equal(body.sha,remote.sha);
+   remote={sha:'v'+writes,snapshot:JSON.parse(Buffer.from(body.content,'base64').toString('utf8'))};
+   return new Response(JSON.stringify({content:{sha:remote.sha},commit:{sha:'commit'+writes}}));
+  }
+  return new Response(JSON.stringify({sha:remote.sha,content:Buffer.from(JSON.stringify(remote.snapshot)).toString('base64')}));
+ };
+ const send=snapshot=>handle(req('/publish',{body:JSON.stringify({expectedSha:remote.sha,snapshot})}),env);
+ try{
+  const value=empty();
+  value.collections.activities=[{id:'activity-1',name:'景点甲',city:'圣彼得堡',date:'2027-01-03',order:'1',kind:'景点',startTime:'10:00',endTime:'11:00',details:'具体安排',route:'上一站步行到这里',estimatedCost:'RUB 500/人',reservation:'待预约',planStatus:'待确认',link:'https://example.com/map',note:'备用说明',updatedBy:'伪造账号',updatedAt:'伪造时间'}];
+  assert.equal((await send(value)).status,200);
+  assert.equal(remote.snapshot.collections.activities[0].details,'具体安排');
+  assert.equal(remote.snapshot.collections.activities[0].updatedBy,'owner');
+  assert.ok(!Number.isNaN(Date.parse(remote.snapshot.collections.activities[0].updatedAt)));
+  const legacy=empty();legacy.collections.activities=[{id:'activity-1',name:'旧页面修改名称',city:'圣彼得堡',date:'2027-01-03',time:'10:00—11:00',address:'新地址',route:'上一站步行到这里',link:'https://example.com/map',note:'备用说明',kind:'景点'}];
+  assert.equal((await send(legacy)).status,200);
+  const saved=remote.snapshot.collections.activities[0];
+  for(const key of ['order','startTime','endTime','details','estimatedCost','reservation','planStatus']) assert.equal(saved[key],value.collections.activities[0][key]);
+  const forged=JSON.parse(JSON.stringify(remote.snapshot));forged.collections.activities[0].updatedBy='other';forged.collections.activities[0].updatedAt='fake';
+  const repeated=await send(forged);assert.equal(repeated.status,200);assert.equal((await repeated.json()).alreadyPublished,true);assert.equal(writes,2);
+  const cleared=JSON.parse(JSON.stringify(remote.snapshot));cleared.collections.activities[0].details='';
+  assert.equal((await send(cleared)).status,200);assert.equal(remote.snapshot.collections.activities[0].details,'');
+  const invalid=JSON.parse(JSON.stringify(remote.snapshot));invalid.collections.activities[0].city='其他城市';
+  assert.equal((await send(invalid)).status,400);
+ }finally{globalThis.fetch=original;}
 });
