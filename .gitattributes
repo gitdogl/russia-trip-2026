@@ -1,0 +1,2 @@
+# 固定React运行文件换行，保持SHA-256校验记录一致。
+vendor/react/*.mjs text eol=lf

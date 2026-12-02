@@ -118,7 +118,7 @@ window.tripPublisher = (() => {
   async function pull() {
     if(busy||!editor) return;
     try{
-      if(editor.hasDrafts()) throw Error('请先保存或取消表格中正在编辑的行。');
+      if(editor.hasDrafts()) throw Error('请先保存或取消正在编辑的清单项。');
       busy=true;editor.setPublishing(true);configureButtons();
       const remote=await latest();
       if(dirty(base)&&!confirm('读取云端会替换本机已保存的修改。请先导出备份，确定读取云端版本吗？')) return;

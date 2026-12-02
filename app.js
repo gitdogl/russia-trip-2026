@@ -1,11 +1,12 @@
 /*
- * 四个页签按表格逐行展示，新增和编辑均在行内完成；仅备份导入保留确认框。
+ * 四个页签由React紧凑列表展示，按日期或分类分组，详情展开，编辑直接在列表内完成。
  * 本机保存相对云端基线的改动；显式发布前统一校验草稿，成功后切换基线。
  * 费用按订单记录，人民币和卢布分别重算；空金额保持空白。
  * 游玩页固定三个城市，按日期和顺序排列；旧字段保留，起止时间计算时长并提示重叠。
  */
 (async () => {
   'use strict';
+  const {renderLists}=await import('./react-lists.js?v=react-20261202');
   const trip = JSON.parse(document.getElementById('trip-data').textContent);
   const storageKey = 'russia-trip-editor-v1';
   const oldPackingKey = 'russia-packing-2027-v1';
@@ -166,43 +167,7 @@
     announce(message);
   }
   function titleOf(row) { return row.title || row.name || row.item || row.route || row.city || row.date || '该条目'; }
-  function actions(key,row) {
-    return '<div class="row-actions"><button type="button" class="small-btn" data-edit="'+key+'" data-id="'+esc(row.id)+'" aria-label="编辑 '+esc(titleOf(row))+'">编辑</button><button type="button" class="small-btn delete-btn" data-delete="'+key+'" data-id="'+esc(row.id)+'" aria-label="删除 '+esc(titleOf(row))+'">删除</button></div>';
-  }
-  function cells(values) { return values.map(value => '<td>'+esc(value)+'</td>').join(''); }
-  function badge(status) { return status ? '<span class="label '+(['已出票','已确定','已预订','已完成'].includes(status)?'booked':'pending')+'">'+esc(status)+'</span>' : ''; }
-  function emptyRow(count) { return '<tr><td colspan="'+count+'" class="source-note">暂无条目，可点击上方按钮新建。</td></tr>'; }
   function draftFor(key,id) { return [...drafts.values()].find(draft=>draft.key===key && draft.id===id); }
-  function control(f,value,token) {
-    const common=' data-field="'+f.key+'" aria-label="'+esc(f.label)+'" placeholder="'+esc(f.label)+'"'+(f.required?' required':'');
-    if (f.type==='textarea') return '<textarea'+common+' rows="2">'+esc(value)+'</textarea>';
-    if (f.type==='routeDate') {
-      const options=rows('days').map(day=>[routeDate(day.date),day.date+' · '+day.city]);
-      if(value&&!options.some(([id])=>id===value)) options.push([value,value]);
-      return '<select'+common+'><option value="">请选择日期</option>'+options.map(([id,label])=>'<option value="'+esc(id)+'"'+(id===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';
-    }
-    if (['select','group'].includes(f.type)) {
-      const options=f.type==='group'?rows('packingGroups').map(group=>[group.id,group.title]):f.options.map(option=>[option,option]);
-      if (value && !options.some(([id])=>id===value)) options.push([value,value]);
-      return '<select'+common+'><option value="">请选择</option>'+options.map(([id,label])=>'<option value="'+esc(id)+'"'+(id===value?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';
-    }
-    return '<input'+common+' type="'+(['money','integer'].includes(f.type)?'number':f.type==='url'?'url':f.type==='time'?'time':'text')+'" value="'+esc(value)+'"'+(['money','integer'].includes(f.type)?' min="0" step="'+(f.type==='money'?'0.01':'1')+'"':'')+'>';
-  }
-  function draftActions(draft) {
-    return '<div class="row-actions"><button type="button" class="small-btn inline-save" data-inline-save="'+draft.token+'">保存</button><button type="button" class="small-btn" data-inline-cancel="'+draft.token+'">取消</button></div><p class="inline-error" role="alert">'+esc(draft.error || '')+'</p>';
-  }
-  function draftRow(draft,fields=schemas[draft.key].fields) {
-    return '<tr class="inline-row" data-inline-token="'+draft.token+'">'+fields.map(f=>'<td>'+control(f,draft.values[f.key] || '',draft.token)+'</td>').join('')+'<td class="operation-cell">'+draftActions(draft)+'</td></tr>';
-  }
-  function tableHTML(key,className='list-table') {
-    const fields=schemas[key].fields;
-    const body=rows(key).map(row=>{
-      const draft=draftFor(key,row.id);
-      if (draft) return draftRow(draft);
-      return '<tr>'+fields.map(f=>'<td>'+(f.key==='link'?safeLink(row[f.key]):esc(row[f.key]))+'</td>').join('')+'<td class="operation-cell">'+actions(key,row)+'</td></tr>';
-    }).join('')+[...drafts.values()].filter(draft=>draft.key===key&&!draft.id).map(draft=>draftRow(draft)).join('');
-    return '<table class="'+className+' editable-table"><thead><tr>'+fields.map(f=>'<th scope="col">'+f.label+'</th>').join('')+'<th scope="col" class="operation-cell">操作</th></tr></thead><tbody>'+(body || emptyRow(fields.length+1))+'</tbody></table>';
-  }
   function amount(value) { return value === '' || value == null ? null : Number(value); }
   function subtotal(items,key) {
     const values = items.map(item=>amount(item[key])).filter(value=>value !== null && Number.isFinite(value));
@@ -211,122 +176,39 @@
   function expenseRows() {
     return [['transportCosts','机票与跨城交通'],['groundCosts','接驳与市内路费'],['hotels','住宿']].flatMap(([key,category])=>rows(key).map(row=>({...row,category})));
   }
-  function summaryTable(currency,expenses) {
-    const items = expenses.filter(item=>item.currency===currency);
-    const row = (label,values)=>'<tr>'+cells([label,...['budget','actual','paid'].map(key=>subtotal(values,key))])+'</tr>';
-    return '<table class="summary-table"><thead><tr><th>类别</th><th>预算</th><th>实际总额</th><th>已付</th></tr></thead><tbody>'+['机票与跨城交通','接驳与市内路费','住宿'].map(category=>row(category,items.filter(item=>item.category===category))).join('')+'</tbody><tfoot>'+row('已填小计',items)+'</tfoot></table>';
+  // React只替换展示层，原本机差量、撤销、备份与发布协议继续使用。
+  function render() {
+    const data=collections(),tickets=data.tickets,expenses=expenseRows();
+    const booked=tickets.filter(row=>row.status==='已出票').length,pending=tickets.filter(row=>row.status==='待订').length;
+    $('hero-ticket-status').textContent='已出票 '+booked+' 段';
+    $('hero-pending-status').textContent='待订 '+pending+' 段';
+    $('booking-summary').textContent='共 '+tickets.length+' 段；已出票 '+booked+' 段；待订 '+pending+' 段。';
+    $('date-note').textContent=trip.dateNote;
+    $('amount-status').textContent='已有金额 '+expenses.filter(row=>['budget','actual','paid'].some(key=>row[key]!=='')).length+' / '+expenses.length+' 项。';
+    const airfare=subtotal(data.transportCosts.filter(row=>row.status==='已出票'&&row.currency==='CNY'),'actual');
+    $('known-cost').textContent=airfare?'已出票交通费用 ¥'+Number(airfare).toLocaleString('zh-CN'):'交通金额待补充';
+    const checked=data.packingItems.filter(row=>state.checked[row.id]===true).length;
+    $('packing-progress-text').textContent='已勾选 '+checked+' / '+data.packingItems.length+' 项';
+    $('packing-progress').max=Math.max(data.packingItems.length,1);
+    $('packing-progress').value=checked;
+    renderLists({trip,data,schemas,drafts:[...drafts.values()],checked:state.checked,publishing,routeCities,routeColumns,
+      routeDate,routeMinutes,routeDuration,sortedActivities,subtotal,onDraftChange:updateDraft,onCheck:checkPacking});
   }
-  function renderTravel() {
-    const tickets = rows('tickets');
-    const booked = tickets.filter(row=>row.status==='已出票').length;
-    const pending = tickets.filter(row=>row.status==='待订').length;
-    $('hero-ticket-status').textContent = '已出票 '+booked+' 段';
-    $('hero-pending-status').textContent = '待订 '+pending+' 段';
-    $('booking-summary').textContent = '共 '+tickets.length+' 段；已出票 '+booked+' 段；待订 '+pending+' 段。';
-    $('date-note').textContent = trip.dateNote;
-    $('itinerary-table').innerHTML=tableHTML('days','itinerary-table');
-    $('ticket-table').innerHTML=tableHTML('tickets','booking-table');
-    $('transport-costs').innerHTML=tableHTML('transportCosts','cost-table');
-    $('ground-costs').innerHTML=tableHTML('groundCosts','cost-table');
-    $('hotels').innerHTML=tableHTML('hotels','hotel-table');
-    const expenses = expenseRows();
-    const recorded = expenses.filter(row=>['budget','actual','paid'].some(key=>row[key] !== '')).length;
-    $('amount-status').textContent = '已有金额 '+recorded+' / '+expenses.length+' 项。';
-    const airfare = subtotal(rows('transportCosts').filter(row=>row.status==='已出票'&&row.currency==='CNY'),'actual');
-    $('known-cost').textContent = airfare ? '已出票交通费用 ¥'+Number(airfare).toLocaleString('zh-CN') : '交通金额待补充';
-    $('expense-summary').innerHTML = [['CNY','人民币'],['RUB','俄罗斯卢布']].map(([currency,label])=>'<article class="card"><h3>'+label+' · '+currency+'</h3><div class="table-scroll" role="region" aria-label="'+label+'费用汇总，可左右滑动" tabindex="0">'+summaryTable(currency,expenses)+'</div></article>').join('');
+  function updateDraft(token,key,value) {
+    const draft=drafts.get(token);
+    if (!draft||publishing) return;
+    draft.values[key]=value;
+    draft.error='';
+    render();
   }
-  function sourceLink(id) {
-    const source = trip.packing.sources.find(row=>row.id===id);
-    return source ? '<a class="packing-reference" href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(source.title)+'</a>' : '';
-  }
-  function packingRow(item,draft) {
-    const labels={verified:'资料支持',suggestion:'通用建议',video:'视频线索',user:'自行填写'};
-    const value=draft?draft.values:item;
-    const input=key=>control(schemas.packingItems.fields.find(f=>f.key===key),value[key] || '',draft.token);
-    const checkbox='<input type="checkbox"'+(item?' data-packing-item="'+esc(item.id)+'" aria-label="'+esc(item.name)+'"'+(state.checked[item.id]===true?' checked':''):' disabled aria-label="新物品保存后可勾选"')+'>';
-    const name=draft?input('name')+'<label class="inline-sub-label">所属分类'+input('groupId')+'</label>':esc(item.name);
-    const note=draft?input('note')+'<label class="inline-sub-label">提示标签'+input('tag')+'</label>':esc(item.note);
-    const basis=item?'<div class="packing-meta"><span class="packing-tag '+esc(item.basis)+'">'+esc(labels[item.basis])+'</span>'+(item.tag?'<span class="packing-tag">'+esc(item.tag)+'</span>':'')+item.sources.map(sourceLink).join('')+'</div>':'<span class="packing-tag user">自行填写</span>';
-    return '<tr'+(draft?' class="inline-row" data-inline-token="'+draft.token+'"':'')+'><td class="check-cell">'+checkbox+'</td><td>'+name+'</td><td>'+(draft?input('quantity'):esc(item.quantity))+'</td><td>'+(draft?input('model'):esc(item.model))+'</td><td class="note-cell">'+note+'</td><td>'+basis+'</td><td class="operation-cell">'+(draft?draftActions(draft):actions('packingItems',item))+'</td></tr>';
-  }
-  function renderPacking() {
-    const groups = rows('packingGroups');
-    const items = rows('packingItems');
-    $('packing-categories').innerHTML = groups.map(group=>'<button type="button" data-packing-scroll="'+esc(group.id)+'">'+esc(group.title)+'</button>').join('');
-    $('packing-groups').innerHTML = groups.map(group=>{
-      const list = items.filter(item=>item.groupId===group.id);
-      const groupDraft=draftFor('packingGroups',group.id);
-      const groupEditor=groupDraft?'<div class="table-scroll"><table class="category-table"><thead><tr><th>分类名称</th><th>分类说明</th><th class="operation-cell">操作</th></tr></thead><tbody>'+draftRow(groupDraft)+'</tbody></table></div>':'';
-      const body=list.map(item=>packingRow(item,draftFor('packingItems',item.id))).join('')+[...drafts.values()].filter(draft=>draft.key==='packingItems'&&!draft.id&&draft.displayGroup===group.id).map(draft=>packingRow(null,draft)).join('');
-      return '<article class="card packing-card" id="packing-'+esc(group.id)+'"><div class="packing-card-head"><h3>'+esc(group.title)+'</h3><span>'+list.filter(item=>state.checked[item.id]===true).length+' / '+list.length+'</span></div><p class="source-note">'+esc(group.description)+'</p><div class="row-actions"><button type="button" class="small-btn" data-create="packingItems" data-group="'+esc(group.id)+'">新增物品</button>'+actions('packingGroups',group)+'</div>'+groupEditor+'<div class="table-scroll" tabindex="0" role="region" aria-label="'+esc(group.title)+'物品表，可左右滑动"><table class="packing-table editable-table"><colgroup><col class="check-col"><col class="name-col"><col class="quantity-col"><col class="model-col"><col class="note-col"><col class="basis-col"><col class="action-col"></colgroup><thead><tr><th>勾选</th><th>物品名称</th><th>数量</th><th>型号 / 规格</th><th>说明</th><th>依据 / 标签</th><th class="operation-cell">操作</th></tr></thead><tbody>'+(body || emptyRow(7))+'</tbody></table></div></article>';
-    }).join('')+[...drafts.values()].filter(draft=>draft.key==='packingGroups'&&!draft.id).map(draft=>'<article class="card packing-card"><h3>新建分类</h3><div class="table-scroll"><table class="category-table"><thead><tr><th>分类名称</th><th>分类说明</th><th class="operation-cell">操作</th></tr></thead><tbody>'+draftRow(draft)+'</tbody></table></div></article>').join('');
-    if (!groups.length && ![...drafts.values()].some(draft=>draft.key==='packingGroups')) $('packing-groups').innerHTML='<p class="source-note">暂无分类，可先新建物品分类。</p>';
-    const checked = items.filter(item=>state.checked[item.id]===true).length;
-    $('packing-progress-text').textContent = '已勾选 '+checked+' / '+items.length+' 项';
-    $('packing-progress').max = Math.max(items.length,1);
-    $('packing-progress').value = checked;
-  }
-  function safeLink(url) { return /^https?:\/\//i.test(url) ? '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">打开参考链接</a>' : ''; }
-  function renderCustom(key,target) {
-    $(target).innerHTML=tableHTML(key);
+  function checkPacking(id,checked) {
+    try { const next=clone(state);next.checked[id]=checked;commit(next,'物品勾选已保存。'); }
+    catch(error) { render();announce(error.message); }
   }
   function sortedActivities(list) {
     return [...list].sort((a,b)=>(a.date || '9999').localeCompare(b.date || '9999') || (Number(a.order)||Infinity)-(Number(b.order)||Infinity) || a.startTime.localeCompare(b.startTime));
   }
   function routeField(key) { return schemas.activities.fields.find(f=>f.key===key); }
-  function activityRow(row,draft,list,index) {
-    const value=draft ? draft.values : row;
-    const input=key=>control(routeField(key),value[key] || '',draft.token);
-    const content=routeColumns.map(key=>{
-      let text=draft ? input(key) : key==='link' ? safeLink(value[key]) : key==='order' ? esc(value.order || list.filter(item=>item.date===row.date).findIndex(item=>item.id===row.id)+1) : esc(value[key]);
-      if (key==='date'&&!draft) text+='<strong class="route-mobile-name">'+esc(value.name)+'</strong>';
-      if (key==='name') {
-        text+=draft ? '<label class="inline-sub-label">详细地址'+input('address')+'</label>' : value.address ? '<p class="source-note">'+esc(value.address)+'</p>' : '';
-        if (draft && !routeCities.includes(value.city)) text+='<label class="inline-sub-label">归入城市'+input('city')+'</label>';
-      }
-      if (key==='endTime') text+='<small class="route-duration"'+(draft?' data-duration':'')+'>'+esc(routeDuration(value))+'</small>';
-      if (key==='startTime' && value.time && value.time!==[value.startTime,value.endTime].filter(Boolean).join('—')) text+='<small class="source-note">旧版时间：'+esc(value.time)+'</small>';
-      if (key==='note' && value.updatedBy) {
-        const modified=new Date(value.updatedAt);
-        text+='<small class="route-editor">最近发布：'+esc(value.updatedBy)+(Number.isNaN(modified.getTime())?'':' · '+esc(modified.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}))+'（北京时间）')+'</small>';
-      }
-      return '<td class="route-col-'+key+'">'+text+'</td>';
-    }).join('');
-    const sameDay=list.filter(item=>item.date===row?.date);
-    const position=sameDay.findIndex(item=>item.id===row?.id);
-    const orderButtons=draft?'':'<div class="route-order-actions"><button type="button" class="small-btn" data-activity-move="-1" data-id="'+esc(row.id)+'"'+(position<=0?' disabled':'')+'>上移</button><button type="button" class="small-btn" data-activity-move="1" data-id="'+esc(row.id)+'"'+(position===sameDay.length-1?' disabled':'')+'>下移</button></div>';
-    return '<tr'+(draft?' class="inline-row" data-inline-token="'+draft.token+'"':'')+'>'+content+'<td class="operation-cell">'+(draft?draftActions(draft):actions('activities',row)+orderButtons)+'</td></tr>';
-  }
-  function activityTable(list,city) {
-    const sorted=sortedActivities(list);
-    const saved=sorted.map((row,index)=>activityRow(row,draftFor('activities',row.id),sorted,index)).join('');
-    const added=[...drafts.values()].filter(draft=>draft.key==='activities'&&!draft.id&&draft.displayGroup===city).map(draft=>activityRow(null,draft,sorted,0)).join('');
-    return '<div class="table-scroll" tabindex="0" role="region" aria-label="'+esc(city || '待归类')+'游玩路线表，可左右滑动"><table class="editable-table route-table"><thead><tr>'+routeColumns.map(key=>'<th scope="col">'+routeField(key).label+'</th>').join('')+'<th class="operation-cell" scope="col">操作</th></tr></thead><tbody>'+(saved+added || emptyRow(routeColumns.length+1))+'</tbody></table></div>';
-  }
-  // 时间重叠仅提示，不阻止保存；标为备选的条目不参与时间冲突比较。
-  function activityConflicts(list) {
-    const active=list.filter(row=>row.planStatus!=='备选'&&row.date&&routeDuration(row));
-    const warnings=[];
-    active.forEach((a,index)=>active.slice(index+1).forEach(b=>{
-      if (a.date===b.date&&routeMinutes(a.startTime)<routeMinutes(b.endTime)&&routeMinutes(b.startTime)<routeMinutes(a.endTime)) warnings.push(a.date+'：“'+a.name+'”与“'+b.name+'”时间重叠');
-    }));
-    return warnings.length ? '<p class="route-warning" role="status">'+warnings.slice(0,3).map(esc).join('<br>')+(warnings.length>3?'<br>另有'+(warnings.length-3)+'处重叠':'')+'</p>' : '';
-  }
-  function routeAnchors(city) {
-    const tickets=rows('tickets').filter(row=>row.status==='已出票'&&row.route.includes(city));
-    const hotels=rows('hotels').filter(row=>row.status==='已预订'&&row.city.includes(city));
-    return '<details class="route-anchors"><summary>查看已出票交通与已订住宿</summary><ul>'+tickets.map(row=>'<li>'+esc(row.number+' · '+row.route+'：'+row.departure+' → '+row.arrival+'；'+row.from+' → '+row.to)+'</li>').join('')+hotels.map(row=>'<li>'+esc(row.name+'：'+row.checkIn+' → '+row.checkOut)+'</li>').join('')+'</ul>'+(!tickets.length&&!hotels.length?'<p class="source-note">该城市尚无已出票交通或已预订住宿，详见第一个页签。</p>':'')+'</details>';
-  }
-  function renderActivities() {
-    const items=rows('activities');
-    const unknown=items.filter(row=>!routeCities.includes(row.city));
-    const legacy=unknown.length?'<div class="card route-legacy"><h3>有'+unknown.length+'条旧数据需要选择城市</h3><p class="source-note">原内容已保留。点击编辑，在地点名称下方选择三个城市之一。</p>'+activityTable(unknown,'')+'</div>':'';
-    $('activity-items').innerHTML=legacy+routeCities.map((city,index)=>{
-      const list=items.filter(row=>row.city===city);
-      return '<article class="card route-city" id="route-city-'+index+'"><div class="section-heading"><h3>'+city+' <span class="route-count">'+list.length+'项</span></h3><button type="button" class="small-btn" data-create="activities" data-group="'+city+'">新增'+city+'安排</button></div>'+routeAnchors(city)+activityConflicts(list)+activityTable(list,city)+'</article>';
-    }).join('');
-  }
   function moveActivity(id,direction) {
     if (publishing) return;
     if ([...drafts.values()].some(draft=>draft.key==='activities')) throw Error('请先保存或取消正在编辑的游玩行，再调整顺序。');
@@ -339,7 +221,6 @@
     list.forEach((row,index)=>setRecord(next,'activities',{...row,order:String(index+1)}));
     commit(next,'已调整'+current.date+'的游玩顺序。');
   }
-  function render() { renderTravel(); renderPacking(); renderActivities(); renderCustom('specialItems','special-items'); }
 
   // 新增和编辑直接落在表格行中；未保存行彼此独立，其他操作重绘时保留已输入的值。
   function focusDraft(token) {
@@ -399,7 +280,7 @@
         });
         validateCollections(collections(next));
         drafts.clear();
-        commit(next,'已保存表格中正在编辑的行。');
+        commit(next,'已保存正在编辑的清单项。');
       } catch(error) {
         savedDrafts.forEach((draft,token)=>drafts.set(token,draft));
         render();
@@ -412,9 +293,8 @@
   }
   function setPublishing(value) {
     publishing=value;
+    render();
     document.querySelectorAll('[data-create],[data-edit],[data-delete],[data-inline-save],[data-inline-cancel],[data-field],input[data-packing-item],#import-backup,#undo-change,#undo-notice').forEach(input=>{input.disabled=value;});
-    if (!value) renderActivities();
-    else document.querySelectorAll('[data-activity-move]').forEach(input=>{input.disabled=true;});
   }
   function saveInline(token) {
     const draft=drafts.get(token);
@@ -475,19 +355,6 @@
   });
   $('editor-cancel').addEventListener('click',()=>$('item-editor').close());
   $('item-editor').addEventListener('close',()=>{ pendingImport=null; });
-  function captureDraft(event) {
-    const input=event.target.closest('[data-field]');
-    const element=input?.closest('[data-inline-token]');
-    const draft=element?drafts.get(element.dataset.inlineToken):null;
-    if (!draft) return;
-    draft.values[input.dataset.field]=input.value;
-    draft.error='';
-    const error=element.querySelector('.inline-error');if (error) error.textContent='';
-    const duration=element.querySelector('[data-duration]');
-    if (duration) duration.textContent=routeDuration(draft.values);
-  }
-  document.addEventListener('input',captureDraft);
-  document.addEventListener('change',captureDraft);
   document.addEventListener('keydown',event=>{
     if (event.isComposing || event.keyCode===229) return;
     const row=event.target.closest('[data-inline-token]');
@@ -506,15 +373,9 @@
       if (button.dataset.packingScroll) $('packing-'+button.dataset.packingScroll).scrollIntoView({behavior:'smooth',block:'start'});
     } catch (error) { announce(error.message); }
   });
-  $('packing-groups').addEventListener('change',event=>{
-    const input = event.target.closest('input[data-packing-item]');
-    if (!input) return;
-    try { const next=clone(state); next.checked[input.dataset.packingItem]=input.checked; commit(next,'物品勾选已保存。'); }
-    catch (error) { input.checked=state.checked[input.dataset.packingItem]===true; announce(error.message); }
-  });
   $('undo-change').addEventListener('click',()=>{
     if (!undoState) return;
-    if (drafts.size) { announce('请先保存或取消表格中正在编辑的行，再撤销其他修改。'); return; }
+    if (drafts.size) { announce('请先保存或取消正在编辑的清单项，再撤销其他修改。'); return; }
     try {
       const previous=clone(undoState);
       commit(previous,'已撤销上一次修改。');
@@ -541,7 +402,7 @@
   $('backup-file').addEventListener('change',async event=>{
     try {
       const file=event.target.files[0]; if (!file) return;
-      if (drafts.size) throw Error('请先保存或取消表格中正在编辑的行。');
+      if (drafts.size) throw Error('请先保存或取消正在编辑的清单项。');
       if (file.size>2*1024*1024) throw Error('备份文件不能超过2MB。');
       const backup=JSON.parse(await file.text());
       if (backup.format!=='russia-trip-checklists' || backup.version!==1 || !backup.collections) throw Error('请选择本页导出的清单JSON备份。');
@@ -609,10 +470,8 @@
   }
   document.querySelectorAll('[data-download-list]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();exportDocument(link.dataset.downloadList);}));
 
-  $('packing-note').textContent='每项物品占表格一行；新增和编辑直接在行内填写，点击保存后刷新仍保留。操作按钮位于每行最右侧，表格较宽时可左右滑动。';
+  $('packing-note').textContent='每项物品占一行，勾选后记录准备进度。点击名称展开说明和资料来源，编辑直接在列表内填写，保存后刷新仍保留。';
   $('packing-read-scope').textContent=trip.packing.readScope;
-  $('packing-videos').innerHTML=trip.packing.videos.map(video=>'<tr><td><a href="'+esc(video.url)+'" target="_blank" rel="noopener noreferrer">'+esc(video.title)+'</a></td>'+cells([video.status,video.finding])+'</tr>').join('');
-  $('packing-sources').innerHTML=trip.packing.sources.map(source=>'<li><a href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(source.title)+'</a><p>'+esc(source.scope)+'</p></li>').join('');
   const tabs=[...document.querySelectorAll('[role="tab"]')];
   function activateTab(name,focus=false) {
     const selected=tabs.find(tab=>tab.dataset.panel===name) || tabs[0];

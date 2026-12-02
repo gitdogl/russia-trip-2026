@@ -1,0 +1,28 @@
+{
+  "version": "19.3.1",
+  "files": [
+    {
+      "file": "react.mjs",
+      "bytes": 10471,
+      "sha256": "2f35193f9371c059233068567b511f31f3058955238a9aac6b5c007818eed01b",
+      "imports": []
+    },
+    {
+      "file": "react-dom-client.mjs",
+      "bytes": 211004,
+      "sha256": "ad5e55303738eaba9f45b7e40952d1e54d6c61fbccb52f8f0e131c3ce6881d95",
+      "imports": [
+        "react",
+        "react-dom"
+      ]
+    },
+    {
+      "file": "react-dom.mjs",
+      "bytes": 5920,
+      "sha256": "0105b7d8dc03728f03ea24bf7f3f53c96cfc86099c539d121f220da8e90e86da",
+      "imports": [
+        "react"
+      ]
+    }
+  ]
+}
