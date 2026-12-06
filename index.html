@@ -46,8 +46,7 @@
     <section class="tab-panel" role="tabpanel" id="panel-travel" aria-labelledby="tab-travel" tabindex="0">
       <div class="wrap panel-head"><h2>机火酒行程清单＋费用清单</h2><p>机票、火车票、接驳路费和住宿按行程逐项核对，未确认的信息与金额留空。</p><a class="btn" href="行程与订票清单.md" data-download-list="travel" download>下载机火酒行程与费用清单</a></div>
       <section class="section"><div class="wrap"><div class="section-heading"><h2>每日行程与住宿安排</h2><button type="button" class="small-btn" data-create="days">新建行程</button></div><p class="source-note" id="date-note"></p><p class="source-note">按日期查看当天安排，点击条目展开详情，跨城窗口保留待定范围。</p><div class="list-mount" id="itinerary-table"></div></div></section>
-      <section class="section" id="booking"><div class="wrap"><div class="section-heading"><h2>机票与火车票</h2><button type="button" class="small-btn" data-create="tickets">新建机票或火车票</button></div><p id="booking-summary"></p><p class="source-note">机票与火车票按航段记录；整笔订单费用在下表登记，避免重复计费。票面时刻按各地当地时间填写，备注可记录航变或换机场提醒。</p><div class="list-mount" id="ticket-table"></div></div></section>
-      <section class="section"><div class="wrap"><div class="section-heading"><h2>机票与跨城交通费用</h2><button type="button" class="small-btn" data-create="transportCosts">新建跨城费用</button></div><p class="source-note">费用按整笔订单或整项支出记录，预算、实际总额与已付金额可分别填写。整笔机票费用只记一次，跨机场接驳另列；修改后自动更新费用汇总。</p><div class="list-mount" id="transport-costs"></div></div></section>
+      <section class="section" id="booking"><div class="wrap"><div class="section-heading"><h2>机票、火车票与费用</h2><div class="editor-actions"><button type="button" class="small-btn" data-create="tickets">新建票券</button><button type="button" class="small-btn" data-create="transportCosts">新建费用</button></div></div><p id="booking-summary"></p><p class="source-note">票券和费用按日期排列，点击条目展开或编辑。票面时刻均为当地时间；联程和往返套餐按整笔订单记账，只计一次，跨机场接驳另列。</p><div class="list-mount" id="ticket-table"></div></div></section>
       <section class="section"><div class="wrap"><div class="section-heading"><h2>接驳与市内路费</h2><button type="button" class="small-btn" data-create="groundCosts">新建路费</button></div><p class="source-note">记录机场、车站、住宿接驳及市内交通。交通方式、状态、币种与金额可编辑；已包含在其他订单中的费用请在备注标明，避免重复记账。</p><div class="list-mount" id="ground-costs"></div></div></section>
       <section class="section"><div class="wrap"><div class="section-heading"><h2>住宿清单与费用</h2><button type="button" class="small-btn" data-create="hotels">新建住宿</button></div><p class="source-note">计划住宿与实际入住信息分开记录，酒店、房型、间数及费用可逐项编辑。费用按整笔住宿订单记录。</p><div class="list-mount" id="hotels"></div></div></section>
       <section class="section" id="expenses"><div class="wrap"><h2>费用汇总</h2><p id="amount-status" class="source-note"></p><p class="source-note">人民币和卢布分别统计，不换算汇率。汇总只计算已填写且标明币种的金额；空白金额不按 0 元处理。条目未填齐时，显示的是已填小计。</p><div class="grid grid-2" id="expense-summary"></div></div></section>
@@ -1259,6 +1258,6 @@
 
   <dialog id="item-editor" class="item-editor" aria-labelledby="editor-title"><form id="editor-form"><h2 id="editor-title"></h2><div id="editor-fields" class="editor-fields"></div><p id="editor-error" class="editor-error" role="alert"></p><div class="dialog-actions"><button type="button" class="small-btn" id="editor-cancel">取消</button><button type="submit" class="btn" id="editor-submit">保存</button></div></form></dialog>
   <script src="publisher.js?v=react-20261202"></script>
-  <script src="app.js?v=react-20261202"></script>
+  <script src="app.js?v=transport-20261206"></script>
 </body>
 </html>

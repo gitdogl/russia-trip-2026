@@ -2,11 +2,12 @@
  * 四个页签由React紧凑列表展示，按日期或分类分组，详情展开，编辑直接在列表内完成。
  * 本机保存相对云端基线的改动；显式发布前统一校验草稿，成功后切换基线。
  * 费用按订单记录，人民币和卢布分别重算；空金额保持空白。
+ * 票券和跨城费用共用日期列表及下载章节，原数据集合与金额统计保持独立。
  * 游玩页固定三个城市，按日期和顺序排列；旧字段保留，起止时间计算时长并提示重叠。
  */
 (async () => {
   'use strict';
-  const {renderLists}=await import('./react-lists.js?v=react-20261202');
+  const {renderLists}=await import('./react-lists.js?v=transport-20261206');
   const trip = JSON.parse(document.getElementById('trip-data').textContent);
   const storageKey = 'russia-trip-editor-v1';
   const oldPackingKey = 'russia-packing-2027-v1';
@@ -182,7 +183,7 @@
     const booked=tickets.filter(row=>row.status==='已出票').length,pending=tickets.filter(row=>row.status==='待订').length;
     $('hero-ticket-status').textContent='已出票 '+booked+' 段';
     $('hero-pending-status').textContent='待订 '+pending+' 段';
-    $('booking-summary').textContent='共 '+tickets.length+' 段；已出票 '+booked+' 段；待订 '+pending+' 段。';
+    $('booking-summary').textContent='共 '+tickets.length+' 段；已出票 '+booked+' 段；待订 '+pending+' 段；费用 '+data.transportCosts.length+' 笔。';
     $('date-note').textContent=trip.dateNote;
     $('amount-status').textContent='已有金额 '+expenses.filter(row=>['budget','actual','paid'].some(key=>row[key]!=='')).length+' / '+expenses.length+' 项。';
     const airfare=subtotal(data.transportCosts.filter(row=>row.status==='已出票'&&row.currency==='CNY'),'actual');
@@ -459,7 +460,15 @@
       text='# '+schemas[name].label+'清单\n\n'+markdownTable(schemas[name].fields.map(f=>f.label),rows(name).map(row=>schemas[name].fields.map(f=>row[f.key])));
     } else {
       text='# 机火酒行程与费用清单\n\n';
-      ['days','tickets','transportCosts','groundCosts','hotels'].forEach(key=>{
+      ['days','transport','groundCosts','hotels'].forEach(key=>{
+        if(key==='transport') {
+          text+='## 机票、火车票与费用\n\n票券按航段记录，费用按整笔订单记录；联程和往返套餐金额只计一次。\n\n';
+          text+=markdownTable(['类型','计划日期','路段 / 费用项目','方式','状态','航班 / 车次','出发机场 / 车站','到达机场 / 车站','票面出发','票面到达','币种','预算金额','实际总额','已付金额','票价说明','备注'],[
+            ...rows('tickets').map(row=>['票券',row.window,row.route,row.mode,row.status,row.number,row.from,row.to,row.departure,row.arrival,'','','','',row.price,row.note]),
+            ...rows('transportCosts').map(row=>['费用',row.window,row.item,'',row.status,'','','','','',row.currency,row.budget,row.actual,row.paid,'',row.note])
+          ]);
+          return;
+        }
         text+='## '+schemas[key].label+'\n\n'+markdownTable(schemas[key].fields.map(f=>f.label),rows(key).map(row=>schemas[key].fields.map(f=>row[f.key])));
       });
       const expenses=expenseRows();

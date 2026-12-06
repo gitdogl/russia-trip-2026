@@ -1,6 +1,7 @@
 /*
  * 四个页签共用React紧凑列表：日期分组、详情展开、行内编辑。
  * 数据和保存动作由app.js提供，列表不另建存储，不改变云端清单格式。
+ * 票券与跨城费用共用日期列表，各自保留编辑入口，订单金额只参与原费用汇总一次。
  * 使用本地生产运行文件，浏览器直接加载，无需构建或外部CDN。
  */
 import React, {createContext, useContext, useState} from './vendor/react/react.mjs';
@@ -45,12 +46,12 @@ function dateGroup(row,collection) {
   }
   return {key:'z-'+(value || '日期待定'),label:value || '日期待定',weekday:''};
 }
-function grouped(items,collection) {
+function grouped(entries) {
   const result=new Map();
-  for(const row of items) {
-    const date=dateGroup(row,collection);
+  for(const entry of entries) {
+    const date=dateGroup(entry.row,entry.collection);
     if(!result.has(date.key))result.set(date.key,{...date,items:[]});
-    result.get(date.key).items.push(row);
+    result.get(date.key).items.push(entry);
   }
   return [...result.values()].sort((a,b)=>a.key.localeCompare(b.key));
 }
@@ -97,10 +98,11 @@ function recordSummary(row,collection) {
   switch(collection) {
     case 'days':return {title:row.city,preview:row.plan,meta:row.stay?'住宿 · '+row.stay:'',chips:[]};
     case 'tickets':return {title:row.route,preview:[row.from,row.to].filter(Boolean).join(' → '),
-      meta:[row.departure || row.window,row.arrival].filter(Boolean).join(' → '),chips:[row.status,row.mode,row.number]};
+      meta:[row.departure || row.window,row.arrival].filter(Boolean).join(' → '),chips:['票券',row.status,row.mode,row.number]};
     case 'hotels':return {title:row.name || row.city+'住宿',preview:[row.city,row.nights,row.roomType].filter(Boolean).join(' · '),
       meta:amount?'实际 '+amount:'费用待补充',chips:[row.status,row.plannedNights]};
-    case 'transportCosts':
+    case 'transportCosts':return {title:row.item,preview:row.note,meta:[row.window,amount?'实际 '+amount:row.budget!==''?'预算 '+currencyValue(row.currency,row.budget):'金额待补充'].filter(Boolean).join(' · '),
+      chips:['费用',row.status,row.paid!==''?'已付 '+currencyValue(row.currency,row.paid):'']};
     case 'groundCosts':return {title:row.item,preview:row.note,meta:[row.window,amount?'实际 '+amount:row.budget!==''?'预算 '+currencyValue(row.currency,row.budget):'金额待补充'].filter(Boolean).join(' · '),
       chips:[row.status,row.paid!==''?'已付 '+currencyValue(row.currency,row.paid):'']};
     case 'packingItems':return {title:row.name,preview:row.note,meta:[row.quantity,row.model].filter(Boolean).join(' · '),chips:[row.tag]};
@@ -149,21 +151,21 @@ function Record({row,collection,orderList=[]}) {
       h(Action,{action:'activity-move',collection:'-1',id:row.id,label:'上移 '+row.name,disabled:position<=0},'上移'),
       h(Action,{action:'activity-move',collection:'1',id:row.id,label:'下移 '+row.name,disabled:position===sameDay.length-1},'下移')):null);
 }
-function DailyList({collection,items,city}) {
+function DailyList({collection,collections=[collection],items,city}) {
   const view=useContext(Context);
   const list=items || view.data[collection];
-  const added=view.drafts.filter(draft=>draft.key===collection&&!draft.id&&(collection!=='activities'||draft.displayGroup===city));
-  const groups=grouped(list,collection);
+  const added=view.drafts.filter(draft=>collections.includes(draft.key)&&!draft.id&&(draft.key!=='activities'||draft.displayGroup===city));
+  const groups=grouped(collections.flatMap(key=>(items || view.data[key]).map(row=>({row,collection:key}))));
   return h('div',{className:'react-list','data-list-collection':collection},
     ...added.map(draft=>h(InlineEditor,{key:draft.token,draft})),
     ...groups.map(group=>h('section',{className:'list-day',key:group.key,'aria-label':group.label},
       h('div',{className:'list-day-heading'},h('span',{className:'list-day-dot','aria-hidden':true}),
         h('h4',null,group.label),h('span',null,group.weekday),h('small',null,group.items.length+'项')),
-      ...group.items.map(row=>{
+      ...group.items.map(({row,collection})=>{
         const draft=draftFor(view,collection,row.id);
-        return draft?h(InlineEditor,{key:draft.token,draft}):h(Record,{key:row.id,row,collection,orderList:list});
+        return draft?h(InlineEditor,{key:draft.token,draft}):h(Record,{key:collection+'-'+row.id,row,collection,orderList:list});
       }))),
-    !list.length&&!added.length?h(Empty):null);
+    !groups.length&&!added.length?h(Empty):null);
 }
 function CategoryNav() {
   const view=useContext(Context);
@@ -247,8 +249,8 @@ function ReferenceSources() {
 }
 export function renderLists(view) {
   const mounts=[
-    ['itinerary-table',DailyList,{collection:'days'}],['ticket-table',DailyList,{collection:'tickets'}],
-    ['transport-costs',DailyList,{collection:'transportCosts'}],['ground-costs',DailyList,{collection:'groundCosts'}],
+    ['itinerary-table',DailyList,{collection:'days'}],['ticket-table',DailyList,{collection:'tickets',collections:['tickets','transportCosts']}],
+    ['ground-costs',DailyList,{collection:'groundCosts'}],
     ['hotels',DailyList,{collection:'hotels'}],['special-items',DailyList,{collection:'specialItems'}],
     ['packing-groups',PackingGroups,{}],['packing-categories',CategoryNav,{}],
     ['activity-items',Routes,{}],['expense-summary',ExpenseSummary,{}],
