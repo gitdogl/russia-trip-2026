@@ -39,16 +39,16 @@
         "id": "days-5",
         "date": "1月5日 · 周二",
         "city": "圣彼得堡 → 摩尔曼斯克",
-        "plan": "早上从25/7 Zanevsky Hotel退房前往普尔科夫机场T1；09:55乘5N507起飞，12:00抵达摩尔曼斯克机场，随后前往Fanoteli。",
-        "note": "机票及酒店均已确认。酒店14:00后入住；提前寄存行李或入住需与酒店确认。去程无免费托运行李，手提10kg（40×30×20cm）及个人物品3kg（30×25×7cm）按英文单记录。",
+        "plan": "早上从25/7 Zanevsky Hotel退房前往普尔科夫机场T1；09:55乘5N507起飞，12:00抵达摩尔曼斯克机场，随后前往Fanoteli。 晚上追极光。",
+        "note": "机票及酒店均已确认。酒店14:00后入住；提前寄存行李或入住需与酒店确认。去程无免费托运行李，手提10kg（40×30×20cm）及个人物品3kg（30×25×7cm）按英文单记录。 追光出发时间根据当晚天气在19:00至22:00之间确定；具体集合地点、结束时间和费用待补充。",
         "stay": "Fanoteli（已预订）"
       },
       {
         "id": "days-6",
         "date": "1月6日 · 周三",
         "city": "摩尔曼斯克",
-        "plan": "摩尔曼斯克游玩。",
-        "note": "具体活动、接送与预约另行安排。",
+        "plan": "摩尔曼斯克游玩。 下午前往Dosaaf Rossii Murmanskoy oblasti靶场体验射击，晚上追极光。",
+        "note": "上午及其他空余时间安排待定。 靶场地址：Murmansk, Akademika Knipovicha Street, 46；下午具体时刻、停留时长、交通和费用待补充。 追光出发时间根据当晚天气在19:00至22:00之间确定；具体集合地点、结束时间和费用待补充。",
         "stay": "Fanoteli（已预订，含早餐）"
       },
       {
@@ -1149,6 +1149,69 @@
         "planStatus": "待确认",
         "updatedBy": "gitdogl",
         "updatedAt": "2026-12-08T03:11:42.652Z"
+      },
+      {
+        "id": "murmansk-20270105-aurora",
+        "name": "夜间追极光",
+        "kind": "景点",
+        "date": "2027-01-05",
+        "time": "19:00–22:00之间出发（视天气确定）",
+        "city": "摩尔曼斯克",
+        "address": "",
+        "route": "",
+        "note": "此区间表示可能的出发时间；具体集合时间、地点、追光路线、结束时间和费用待补充。",
+        "link": "",
+        "order": "1",
+        "startTime": "",
+        "endTime": "",
+        "details": "晚上追极光，出发时间根据当晚天气，在19:00至22:00之间确定。",
+        "estimatedCost": "",
+        "reservation": "",
+        "planStatus": "已确定",
+        "updatedBy": "gitdogl",
+        "updatedAt": "2026-12-12T13:10:04.169Z"
+      },
+      {
+        "id": "murmansk-20270106-shooting",
+        "name": "靶场射击体验（Dosaaf Rossii Murmanskoy oblasti）",
+        "kind": "其他",
+        "date": "2027-01-06",
+        "time": "下午（具体时间待定）",
+        "city": "摩尔曼斯克",
+        "address": "Murmansk, Akademika Knipovicha Street, 46",
+        "route": "",
+        "note": "地址按用户提供的信息记录；具体出发时间、停留时长、交通和费用待补充。",
+        "link": "",
+        "order": "1",
+        "startTime": "",
+        "endTime": "",
+        "details": "下午前往Dosaaf Rossii Murmanskoy oblasti靶场体验射击。",
+        "estimatedCost": "",
+        "reservation": "",
+        "planStatus": "已确定",
+        "updatedBy": "gitdogl",
+        "updatedAt": "2026-12-12T13:10:04.169Z"
+      },
+      {
+        "id": "murmansk-20270106-aurora",
+        "name": "夜间追极光",
+        "kind": "景点",
+        "date": "2027-01-06",
+        "time": "19:00–22:00之间出发（视天气确定）",
+        "city": "摩尔曼斯克",
+        "address": "",
+        "route": "",
+        "note": "此区间表示可能的出发时间；具体集合时间、地点、追光路线、结束时间和费用待补充。",
+        "link": "",
+        "order": "2",
+        "startTime": "",
+        "endTime": "",
+        "details": "晚上追极光，出发时间根据当晚天气，在19:00至22:00之间确定。",
+        "estimatedCost": "",
+        "reservation": "",
+        "planStatus": "已确定",
+        "updatedBy": "gitdogl",
+        "updatedAt": "2026-12-12T13:10:04.169Z"
       }
     ],
     "specialItems": []
@@ -1183,6 +1246,6 @@
     "user-900ed76e-206e-4338-9228-47a837c9e726": true,
     "user-5bcddc35-844f-418e-8c5c-d65925dee6cc": true
   },
-  "publishedAt": "2026-12-08T03:11:42.652Z",
+  "publishedAt": "2026-12-12T13:10:04.169Z",
   "publishedBy": "gitdogl"
 }
