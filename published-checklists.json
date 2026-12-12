@@ -39,7 +39,7 @@
         "id": "days-5",
         "date": "1月5日 · 周二",
         "city": "圣彼得堡 → 摩尔曼斯克",
-        "plan": "早上从25/7 Zanevsky Hotel退房前往普尔科夫机场T1；09:55乘5N507起飞，12:00抵达摩尔曼斯克机场，随后前往Fanoteli。 晚上追极光。",
+        "plan": "早上从25/7 Zanevsky Hotel退房前往普尔科夫机场T1；09:55乘5N507起飞，12:00抵达摩尔曼斯克机场，随后前往Fanoteli。 进城并处理行李后在市区闲逛，晚上追极光。",
         "note": "机票及酒店均已确认。酒店14:00后入住；提前寄存行李或入住需与酒店确认。去程无免费托运行李，手提10kg（40×30×20cm）及个人物品3kg（30×25×7cm）按英文单记录。 追光出发时间根据当晚天气在19:00至22:00之间确定；具体集合地点、结束时间和费用待补充。",
         "stay": "Fanoteli（已预订）"
       },
@@ -55,8 +55,8 @@
         "id": "days-7",
         "date": "1月7日 · 周四",
         "city": "摩尔曼斯克",
-        "plan": "摩尔曼斯克游玩。",
-        "note": "保留自由活动与休息时间。",
+        "plan": "捷里别尔卡（Teriberka）一日游，当天从摩尔曼斯克出发并返回。",
+        "note": "活动方向已确定，具体团次、景点、集合地点、接送、出发及返回时间和费用待补充。报团时确认天气取消与封路处理方式；次日12:10从摩尔曼斯克起飞。",
         "stay": "Fanoteli（已预订，含早餐）"
       },
       {
@@ -1161,7 +1161,7 @@
         "route": "",
         "note": "此区间表示可能的出发时间；具体集合时间、地点、追光路线、结束时间和费用待补充。",
         "link": "",
-        "order": "1",
+        "order": "2",
         "startTime": "",
         "endTime": "",
         "details": "晚上追极光，出发时间根据当晚天气，在19:00至22:00之间确定。",
@@ -1169,7 +1169,7 @@
         "reservation": "",
         "planStatus": "已确定",
         "updatedBy": "gitdogl",
-        "updatedAt": "2026-12-12T13:10:04.169Z"
+        "updatedAt": "2026-12-12T13:17:36.645Z"
       },
       {
         "id": "murmansk-20270106-shooting",
@@ -1212,6 +1212,48 @@
         "planStatus": "已确定",
         "updatedBy": "gitdogl",
         "updatedAt": "2026-12-12T13:10:04.169Z"
+      },
+      {
+        "id": "murmansk-20270105-citywalk",
+        "name": "抵达后市区闲逛",
+        "kind": "景点",
+        "date": "2027-01-05",
+        "time": "下机进城后（具体时间待定）",
+        "city": "摩尔曼斯克",
+        "address": "",
+        "route": "",
+        "note": "市区闲逛安排在1月5日，具体地点、用餐、交通和费用待补充。",
+        "link": "",
+        "order": "1",
+        "startTime": "",
+        "endTime": "",
+        "details": "抵达摩尔曼斯克后，进城并处理行李，在市区闲逛；晚上按天气确定时间出发追极光。",
+        "estimatedCost": "",
+        "reservation": "",
+        "planStatus": "已确定",
+        "updatedBy": "gitdogl",
+        "updatedAt": "2026-12-12T13:17:36.645Z"
+      },
+      {
+        "id": "murmansk-20270107-teriberka",
+        "name": "捷里别尔卡一日游（Teriberka）",
+        "kind": "景点",
+        "date": "2027-01-07",
+        "time": "一日游（出发及返回时间待定）",
+        "city": "摩尔曼斯克",
+        "address": "",
+        "route": "摩尔曼斯克 → 捷里别尔卡 → 摩尔曼斯克",
+        "note": "具体团次、包含景点、集合地点、接送、出发及返回时间和费用待补充。报团时确认天气取消及封路处理方式，衔接1月8日12:10从摩尔曼斯克起飞的航班。",
+        "link": "",
+        "order": "1",
+        "startTime": "",
+        "endTime": "",
+        "details": "计划参加捷里别尔卡一日游，当天往返摩尔曼斯克。",
+        "estimatedCost": "",
+        "reservation": "",
+        "planStatus": "已确定",
+        "updatedBy": "gitdogl",
+        "updatedAt": "2026-12-12T13:17:36.645Z"
       }
     ],
     "specialItems": []
@@ -1246,6 +1288,6 @@
     "user-900ed76e-206e-4338-9228-47a837c9e726": true,
     "user-5bcddc35-844f-418e-8c5c-d65925dee6cc": true
   },
-  "publishedAt": "2026-12-12T13:10:04.169Z",
+  "publishedAt": "2026-12-12T13:17:36.645Z",
   "publishedBy": "gitdogl"
 }
