@@ -47,8 +47,8 @@
         "id": "days-6",
         "date": "1月6日 · 周三",
         "city": "摩尔曼斯克",
-        "plan": "摩尔曼斯克游玩。 下午前往Dosaaf Rossii Murmanskoy oblasti靶场体验射击，晚上追极光。",
-        "note": "上午及其他空余时间安排待定。 靶场地址：Murmansk, Akademika Knipovicha Street, 46；下午具体时刻、停留时长、交通和费用待补充。 追光出发时间根据当晚天气在19:00至22:00之间确定；具体集合地点、结束时间和费用待补充。",
+        "plan": "上午前往Dosaaf Rossii Murmanskoy oblasti靶场射击，下午去Nord Star滑雪场滑雪，晚上追极光。",
+        "note": "用餐及中途空余时间安排待定。 靶场地址：Murmansk, Akademika Knipovicha Street, 46；上午具体时刻、停留时长、交通和费用待补充。 追光出发时间根据当晚天气在19:00至22:00之间确定；具体集合地点、结束时间和费用待补充。 Nord Star按下午安排，具体营业时间和滑雪时段待确认；雪票、雪具租赁、教练、接驳及费用待补充。",
         "stay": "Fanoteli（已预订，含早餐）"
       },
       {
@@ -1188,7 +1188,7 @@
         "name": "靶场射击体验（Dosaaf Rossii Murmanskoy oblasti）",
         "kind": "其他",
         "date": "2027-01-06",
-        "time": "下午（具体时间待定）",
+        "time": "上午（具体时间待定）",
         "city": "摩尔曼斯克",
         "address": "Murmansk, Akademika Knipovicha Street, 46",
         "route": "",
@@ -1197,12 +1197,12 @@
         "order": "1",
         "startTime": "",
         "endTime": "",
-        "details": "下午前往Dosaaf Rossii Murmanskoy oblasti靶场体验射击。",
+        "details": "上午前往Dosaaf Rossii Murmanskoy oblasti靶场体验射击，下午安排Nord Star滑雪。",
         "estimatedCost": "",
         "reservation": "",
         "planStatus": "已确定",
         "updatedBy": "gitdogl",
-        "updatedAt": "2026-12-12T13:10:04.169Z"
+        "updatedAt": "2026-12-13T13:16:40.163Z"
       },
       {
         "id": "murmansk-20270106-aurora",
@@ -1215,7 +1215,7 @@
         "route": "",
         "note": "此区间表示可能的出发时间；具体集合时间、地点、追光路线、结束时间和费用待补充。",
         "link": "",
-        "order": "2",
+        "order": "3",
         "startTime": "",
         "endTime": "",
         "details": "晚上追极光，出发时间根据当晚天气，在19:00至22:00之间确定。",
@@ -1223,7 +1223,7 @@
         "reservation": "",
         "planStatus": "已确定",
         "updatedBy": "gitdogl",
-        "updatedAt": "2026-12-12T13:10:04.169Z"
+        "updatedAt": "2026-12-13T13:16:40.163Z"
       },
       {
         "id": "murmansk-20270105-citywalk",
@@ -1266,6 +1266,27 @@
         "planStatus": "已确定",
         "updatedBy": "gitdogl",
         "updatedAt": "2026-12-12T13:17:36.645Z"
+      },
+      {
+        "id": "murmansk-20270106-nordstar",
+        "name": "Nord Star滑雪场滑雪",
+        "kind": "其他",
+        "date": "2027-01-06",
+        "time": "下午（具体时间待定）",
+        "city": "摩尔曼斯克",
+        "address": "",
+        "route": "",
+        "note": "按用户计划安排在下午；具体营业时间和到场时段待确认，雪票、雪具租赁、教练、接驳及费用待补充。需衔接当晚19:00至22:00之间视天气出发的追光行程。",
+        "link": "",
+        "order": "2",
+        "startTime": "",
+        "endTime": "",
+        "details": "下午前往Nord Star滑雪场滑雪。",
+        "estimatedCost": "",
+        "reservation": "",
+        "planStatus": "已确定",
+        "updatedBy": "gitdogl",
+        "updatedAt": "2026-12-13T13:16:40.163Z"
       }
     ],
     "specialItems": []
@@ -1300,6 +1321,6 @@
     "user-900ed76e-206e-4338-9228-47a837c9e726": true,
     "user-5bcddc35-844f-418e-8c5c-d65925dee6cc": true
   },
-  "publishedAt": "2026-12-13T11:30:23.126Z",
+  "publishedAt": "2026-12-13T13:16:40.163Z",
   "publishedBy": "gitdogl"
 }
