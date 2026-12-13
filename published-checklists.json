@@ -268,6 +268,18 @@
         "note": ""
       },
       {
+        "id": "groundCosts-cathedral-20270102",
+        "window": "1月2日15:00出发、21:00返回",
+        "item": "武装力量大教堂往返拼车",
+        "mode": "拼车",
+        "status": "已确定",
+        "currency": "CNY",
+        "budget": "",
+        "actual": "220",
+        "paid": "",
+        "note": "用户确认往返交通费用人民币220元，按往返合计记一笔；付款情况未提供。"
+      },
+      {
         "id": "groundCosts-4",
         "window": "1月2日晚，衔接3日00:01列车",
         "item": "莫斯科住宿 → 莫斯科东站（Восточный вокзал）",
@@ -1096,17 +1108,17 @@
         "city": "莫斯科",
         "address": "",
         "route": "集合地点待补充 → 武装力量大教堂（拼车）",
-        "note": "集合地点、到达教堂时刻、参观时长及拼车费用待补充。",
+        "note": "集合地点、到达教堂时刻和参观时长待补充。 往返拼车费用人民币220元，已记入路费清单，付款情况待补充。",
         "link": "",
         "order": "4",
         "startTime": "15:00",
         "endTime": "",
         "details": "15:00拼车前往武装力量大教堂，计划21:00返回红场站。",
-        "estimatedCost": "",
+        "estimatedCost": "CNY 220／往返交通",
         "reservation": "",
         "planStatus": "已确定",
         "updatedBy": "gitdogl",
-        "updatedAt": "2026-12-08T03:11:42.652Z"
+        "updatedAt": "2026-12-13T11:30:23.126Z"
       },
       {
         "id": "moscow-20270102-return",
@@ -1288,6 +1300,6 @@
     "user-900ed76e-206e-4338-9228-47a837c9e726": true,
     "user-5bcddc35-844f-418e-8c5c-d65925dee6cc": true
   },
-  "publishedAt": "2026-12-12T13:17:36.645Z",
+  "publishedAt": "2026-12-13T11:30:23.126Z",
   "publishedBy": "gitdogl"
 }
