@@ -1033,6 +1033,17 @@
         "note": "",
         "basis": "user",
         "sources": []
+      },
+      {
+        "id": "user-ced202aa-296c-4566-aa70-71a6867f1f21",
+        "groupId": "health",
+        "name": "999 感冒灵",
+        "quantity": "1 盒",
+        "model": "",
+        "tag": "",
+        "note": "",
+        "basis": "user",
+        "sources": []
       }
     ],
     "activities": [
@@ -1311,6 +1322,7 @@
     "camera-8": true,
     "originals-1": true,
     "originals-2": true,
+    "electronics-1": true,
     "electronics-2": true,
     "electronics-3": true,
     "electronics-4": true,
@@ -1321,6 +1333,6 @@
     "user-900ed76e-206e-4338-9228-47a837c9e726": true,
     "user-5bcddc35-844f-418e-8c5c-d65925dee6cc": true
   },
-  "publishedAt": "2026-12-13T13:16:40.163Z",
+  "publishedAt": "2026-12-19T03:38:22.092Z",
   "publishedBy": "gitdogl"
 }
