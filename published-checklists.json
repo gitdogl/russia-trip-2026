@@ -1067,6 +1067,17 @@
         "note": "",
         "basis": "user",
         "sources": []
+      },
+      {
+        "id": "user-f9f63cc7-687c-42a4-9435-089e7bf71a93",
+        "groupId": "daily",
+        "name": "便携洗面奶",
+        "quantity": "1件",
+        "model": "",
+        "tag": "",
+        "note": "",
+        "basis": "user",
+        "sources": []
       }
     ],
     "activities": [
@@ -1358,6 +1369,6 @@
     "user-900ed76e-206e-4338-9228-47a837c9e726": true,
     "user-5bcddc35-844f-418e-8c5c-d65925dee6cc": true
   },
-  "publishedAt": "2026-12-21T08:37:42.324Z",
+  "publishedAt": "2026-12-21T09:22:10.082Z",
   "publishedBy": "gitdogl"
 }
