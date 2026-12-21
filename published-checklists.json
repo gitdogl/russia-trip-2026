@@ -510,6 +510,11 @@
         "id": "supplies",
         "title": "出行补给+纸质文件",
         "description": "随身补给与备份文件；抵达后取得的凭证另标时间。"
+      },
+      {
+        "id": "user-8892eb4b-241c-496d-85fe-3eb086cd192b",
+        "title": "食物",
+        "description": "路上充饥的便携食品"
       }
     ],
     "packingItems": [
@@ -554,7 +559,7 @@
         "id": "clothing-1",
         "groupId": "clothing",
         "name": "保暖内衣裤（长时间户外按需）",
-        "quantity": "1套",
+        "quantity": "薄款2套厚款2套",
         "model": "",
         "tag": "长时间户外",
         "note": "追极光等长时间户外时，按气温和个人怕冷程度加穿；市区频繁进出有暖气的室内时按需搭配。",
@@ -641,7 +646,7 @@
         "id": "clothing-10",
         "groupId": "clothing",
         "name": "日常内衣与换洗衣物",
-        "quantity": "0",
+        "quantity": "一次性袜子10双+一次性内裤9条",
         "model": "",
         "tag": "",
         "note": "数量按10日行程和洗衣安排确定。",
@@ -885,7 +890,7 @@
         "id": "payment-4",
         "groupId": "payment",
         "name": "零钱包与卡片收纳",
-        "quantity": "",
+        "quantity": "1个护照夹",
         "model": "",
         "tag": "按需",
         "note": "按需分开收纳，避免卡片和现金散落。",
@@ -895,25 +900,23 @@
       {
         "id": "supplies-1",
         "groupId": "supplies",
-        "name": "保温杯或便携水杯",
+        "name": "保温杯",
         "quantity": "1",
         "model": "",
         "tag": "",
         "note": "摩尔曼斯克户外活动时按需准备保温饮水用品。",
-        "basis": "verified",
-        "sources": [
-          "arctic"
-        ]
+        "basis": "user",
+        "sources": []
       },
       {
         "id": "supplies-3",
         "groupId": "supplies",
-        "name": "随身小背包与防水收纳袋",
+        "name": "随身小背包",
         "quantity": "1",
         "model": "",
         "tag": "",
         "note": "用于装当天用品和纸质文件。",
-        "basis": "suggestion",
+        "basis": "user",
         "sources": []
       },
       {
@@ -924,19 +927,6 @@
         "model": "",
         "tag": "",
         "note": "准备备用副本，具体份数待补。",
-        "basis": "verified",
-        "sources": [
-          "consulate"
-        ]
-      },
-      {
-        "id": "supplies-5",
-        "groupId": "supplies",
-        "name": "备用纸质证件照",
-        "quantity": "",
-        "model": "",
-        "tag": "",
-        "note": "尺寸与张数待补。",
         "basis": "verified",
         "sources": [
           "consulate"
@@ -1039,6 +1029,39 @@
         "groupId": "health",
         "name": "999 感冒灵",
         "quantity": "1 盒",
+        "model": "",
+        "tag": "",
+        "note": "",
+        "basis": "user",
+        "sources": []
+      },
+      {
+        "id": "user-e886035e-2642-4d3f-9dfe-71138f74c899",
+        "groupId": "daily",
+        "name": "护颈枕+耳塞（降噪耳机）",
+        "quantity": "各1",
+        "model": "",
+        "tag": "",
+        "note": "",
+        "basis": "user",
+        "sources": []
+      },
+      {
+        "id": "user-8f0cc22e-14ee-4f3e-a6e4-e0006b37ca57",
+        "groupId": "user-8892eb4b-241c-496d-85fe-3eb086cd192b",
+        "name": "康师傅泡面",
+        "quantity": "1袋",
+        "model": "",
+        "tag": "",
+        "note": "",
+        "basis": "user",
+        "sources": []
+      },
+      {
+        "id": "user-d1ad3507-6535-405f-9268-0e1e6eeb050d",
+        "groupId": "user-8892eb4b-241c-496d-85fe-3eb086cd192b",
+        "name": "各种零食",
+        "quantity": "1袋",
         "model": "",
         "tag": "",
         "note": "",
@@ -1328,11 +1351,13 @@
     "electronics-4": true,
     "electronics-5": true,
     "health-1": true,
+    "payment-4": true,
+    "supplies-3": true,
     "user-907152bc-4ddd-4517-b254-9b7a22b6f816": true,
     "user-67b9e0b3-de41-47a6-bead-693289fa1f25": true,
     "user-900ed76e-206e-4338-9228-47a837c9e726": true,
     "user-5bcddc35-844f-418e-8c5c-d65925dee6cc": true
   },
-  "publishedAt": "2026-12-19T03:38:22.092Z",
+  "publishedAt": "2026-12-21T08:37:42.324Z",
   "publishedBy": "gitdogl"
 }
