@@ -7,7 +7,7 @@
  */
 (async () => {
   'use strict';
-  const {renderLists}=await import('./react-lists.js?v=transport-20261206');
+  const {renderLists}=await import('./react-lists.js?v=maps-20261230');
   const trip = JSON.parse(document.getElementById('trip-data').textContent);
   const storageKey = 'russia-trip-editor-v1';
   const oldPackingKey = 'russia-packing-2027-v1';

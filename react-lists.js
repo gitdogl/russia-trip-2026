@@ -4,7 +4,7 @@
  * 票券与跨城费用共用日期列表，各自保留编辑入口，订单金额只参与原费用汇总一次。
  * 使用本地生产运行文件，浏览器直接加载，无需构建或外部CDN。
  */
-import React, {createContext, useContext, useState} from './vendor/react/react.mjs';
+import React, {createContext, useContext, useEffect, useState} from './vendor/react/react.mjs';
 import {createRoot} from './vendor/react/react-dom-client.mjs';
 import {flushSync} from './vendor/react/react-dom.mjs';
 
@@ -210,6 +210,39 @@ function conflictMessages(list,minutes) {
   }));
   return messages;
 }
+const CITY_MAPS={
+  '莫斯科':{src:'maps/moscow-route.png?v=20261230',title:'莫斯科静态路线图',caption:'谢列梅捷沃机场 · 酒店 · 红场 · 武装力量大教堂 · 莫斯科东站'},
+  '圣彼得堡':{src:'maps/spb-route.png?v=20261230',title:'圣彼得堡静态路线图',caption:'市中心步行圈 · 巡洋舰 · 冬宫 · 两家酒店 · 普尔科夫机场 · 周边方向'},
+  '摩尔曼斯克':{src:'maps/murmansk-route.png?v=20261230',title:'摩尔曼斯克静态路线图',caption:'机场 · Fanoteli · 靶场 · Nord Star滑雪场 · 捷里别尔卡'}
+};
+function CityRouteMap({city}) {
+  const map=CITY_MAPS[city];
+  const [zoomed,setZoomed]=useState(false);
+  useEffect(()=>{
+    if(!zoomed)return;
+    const onKey=event=>{if(event.key==='Escape')setZoomed(false);};
+    window.addEventListener('keydown',onKey);
+    return ()=>window.removeEventListener('keydown',onKey);
+  },[zoomed]);
+  if(!map)return null;
+  return h('figure',{className:'route-map-card'},
+    h('div',{className:'route-map-head'},
+      h('div',null,h('strong',null,map.title),h('span',{className:'route-map-caption'},map.caption)),
+      h('div',{className:'route-map-actions'},
+        h('button',{type:'button',className:'small-btn list-action',onClick:()=>setZoomed(true)},'放大查看'),
+        h('a',{href:map.src,target:'_blank',rel:'noopener noreferrer',className:'small-btn list-action'},'新窗口原图'))),
+    h('button',{type:'button',className:'route-map-trigger',onClick:()=>setZoomed(true),'aria-label':'放大查看'+map.title},
+      h('img',{src:map.src,alt:map.title+'：'+map.caption,loading:'lazy'})),
+    zoomed?h('div',{className:'route-map-lightbox',role:'dialog','aria-modal':true,'aria-label':map.title,onClick:event=>{if(event.target===event.currentTarget)setZoomed(false);}},
+      h('div',{className:'route-map-lightbox-box'},
+        h('div',{className:'route-map-lightbox-bar'},
+          h('strong',null,map.title),
+          h('div',{className:'route-map-actions'},
+            h('a',{href:map.src,target:'_blank',rel:'noopener noreferrer',className:'small-btn list-action'},'新窗口打开原图'),
+            h('button',{type:'button',className:'small-btn list-action',onClick:()=>setZoomed(false)},'关闭'))),
+        h('div',{className:'route-map-lightbox-body'},
+          h('img',{src:map.src,alt:map.title+'：'+map.caption})))):null);
+}
 function Routes() {
   const view=useContext(Context);
   const unknown=view.data.activities.filter(row=>!view.routeCities.includes(row.city));
@@ -222,7 +255,7 @@ function Routes() {
       return h('section',{className:'list-category route-city',id:'route-city-'+index,key:city},
         h('div',{className:'list-category-heading'},h('div',null,h('h3',null,city),h('span',{className:'list-category-count'},items.length+'项安排')),
           h(NewButton,{collection:'activities',group:city,label:'新增'+city+'安排'})),
-        h(RouteAnchors,{city}),warnings.length?h('div',{className:'list-warning',role:'status'},...warnings.slice(0,3).map(message=>h('p',{key:message},message))):null,
+        h(RouteAnchors,{city}),h(CityRouteMap,{city}),warnings.length?h('div',{className:'list-warning',role:'status'},...warnings.slice(0,3).map(message=>h('p',{key:message},message))):null,
         h(DailyList,{collection:'activities',items,city}));
     }));
 }
