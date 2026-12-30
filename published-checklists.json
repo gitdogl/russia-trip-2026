@@ -1284,12 +1284,12 @@
         "order": "1",
         "startTime": "",
         "endTime": "",
-        "details": "抵达摩尔曼斯克后，进城并处理行李，在市区闲逛；晚上按天气确定时间出发追极光。",
+        "details": "抵达摩尔曼斯克后，进城并处理行李，在市区闲逛；有时间就去海鲜市场买帝王蟹。晚上按天气确定时间出发追极光。",
         "estimatedCost": "",
         "reservation": "",
         "planStatus": "已确定",
         "updatedBy": "gitdogl",
-        "updatedAt": "2026-12-12T13:17:36.645Z"
+        "updatedAt": "2026-12-30T02:46:58.155Z"
       },
       {
         "id": "murmansk-20270107-teriberka",
@@ -1369,6 +1369,6 @@
     "user-900ed76e-206e-4338-9228-47a837c9e726": true,
     "user-5bcddc35-844f-418e-8c5c-d65925dee6cc": true
   },
-  "publishedAt": "2026-12-21T09:22:10.082Z",
+  "publishedAt": "2026-12-30T02:46:58.155Z",
   "publishedBy": "gitdogl"
 }
