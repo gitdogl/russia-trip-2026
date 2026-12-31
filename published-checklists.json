@@ -1229,27 +1229,6 @@
         "updatedAt": "2026-12-31T08:30:00.000Z"
       },
       {
-        "id": "moscow-20270102-shm",
-        "name": "国家历史博物馆（军械库无票时的上午备选）",
-        "kind": "景点",
-        "date": "2027-01-02",
-        "time": "若军械库售罄时替代上午时段（约2小时）",
-        "city": "莫斯科",
-        "address": "Red Square, 1, Moscow",
-        "route": "红场北侧入口即达（紧邻 Teatralnaya 10号口）",
-        "note": "1月2日为周六，军械库正常开放（仅周四闭馆），此项仅作为新年假期未抢到军械库门票时的Plan B（4⭐，约2小时）；若采用则无需早赴博罗维茨基塔。",
-        "link": "",
-        "order": "8",
-        "startTime": "",
-        "endTime": "",
-        "details": "备选项目：红场北侧标志性红砖建筑，展陈史前文物至罗曼诺夫王朝历史藏品。",
-        "estimatedCost": "约 RUB 2000–2500（外国成人标准票）",
-        "reservation": "周二闭馆，周五至周六常规10:00–21:00开放（闭馆前1小时停售票），现场可用现金或俄本地卡购票。",
-        "planStatus": "备选",
-        "updatedBy": "gitdogl",
-        "updatedAt": "2026-12-31T08:30:00.000Z"
-      },
-      {
         "id": "murmansk-20270105-aurora",
         "name": "夜间追极光",
         "kind": "景点",
@@ -1663,6 +1642,6 @@
     "user-900ed76e-206e-4338-9228-47a837c9e726": true,
     "user-5bcddc35-844f-418e-8c5c-d65925dee6cc": true
   },
-  "publishedAt": "2026-12-30T03:00:00.000Z",
+  "publishedAt": "2026-12-31T08:34:00.407Z",
   "publishedBy": "gitdogl"
 }
